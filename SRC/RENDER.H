@@ -51,6 +51,8 @@ void render_draw_sprite(u16 page, const Sprite* s, int cx, int cy);
 void render_pac_sprite(u8 dir, u8 frame, Sprite* out);
 /* kind : 0 normal, 1 vulnerable bleu, 2 vulnerable blanc, 3 yeux */
 void render_draw_ghost(u16 page, u8 ghost, u8 kind, u8 dir, u8 frame, int cx, int cy);
+/* score d'un fantome mange (index 0..3 = 200, 400, 800, 1600), centre en (cx, cy) */
+void render_draw_ghost_points(u16 page, u8 index, int cx, int cy);
 void render_marker(u16 page, int tx, int ty, u8 color);   /* debug : petit carre sur une tuile (clampe au labyrinthe) */
 void render_lives(u16 page, int lives);                   /* barre du bas : vies restantes */
 

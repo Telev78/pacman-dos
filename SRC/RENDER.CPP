@@ -1,4 +1,5 @@
 /* RENDER.CPP */
+#include <stdio.h>
 #include <string.h>
 #include "config.h"
 #include "render.h"
@@ -265,4 +266,18 @@ void render_lives(u16 page, int lives)
         else sheet_cell(&assets.life, 0, &s);
         blit_sprite(page, BYTES_PER_LINE, 16 + i * 16, HUD_Y, &s, &clip_screen, NO);
     }
+}
+
+void render_draw_ghost_points(u16 page, u8 index, int cx, int cy)
+{
+    Sprite s;
+    char buf[8];
+
+    if (render_debug) {
+        sprintf(buf, "%u", (unsigned)(200U << index));
+        render_text(page, cx - 12, cy - 4, buf, COL_CYAN);
+        return;
+    }
+    sheet_cell(&assets.bonus, (u16)(16 + index), &s);           /* ligne 2 de BONUS.DAT : 200 400 800 1600 */
+    render_draw_sprite(page, &s, cx, cy);
 }

@@ -39,6 +39,7 @@ public:
     void current_target(const World& w, int* tx, int* ty) const;
 
     void release();                             /* sort de la maison (s'il y est) */
+    void request_reverse();                     /* demi-tour (sans effet pour les yeux) */
     void on_wave_change(u8 new_mode);           /* nouveau mode de vague + demi-tour */
     void update(World& w, u8 level);            /* un tick */
 
@@ -57,9 +58,10 @@ private:
 
     u16  speed(u8 level) const;                 /* 1/4096 px par tick */
     u8   choose_direction(const World& w, int tx, int ty);
+    u8   choose_frightened_direction(World& w, int tx, int ty);
     void move_in_house();
     void move_exiting(const World& w);
-    void move_in_maze(const World& w);
+    void move_in_maze(World& w);
 };
 
 /* ------------------------------------------------------------------ les 4 fantomes */

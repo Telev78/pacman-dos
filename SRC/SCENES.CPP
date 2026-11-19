@@ -98,7 +98,7 @@ static void play_enter(void)
 static int play_update(void)
 {
     PlayerState* p = game_player();
-    u8 eaten, i;
+    u8 events, i;
 
     if (key_pressed_edge(SC_ESC)) return SC_TITLE;
     if (key_pressed_edge(SC_P)) paused = (bool8)!paused;
@@ -112,22 +112,39 @@ static int play_update(void)
         break;
 
     case PH_RUN:
-        world.update_house(p->level);
-        eaten = world.update_pac(&p->maze, input_dir(), p->level);
-        if (eaten) {
+        events = world.update(&p->maze, input_dir(), p->level);
+        if (events & (EV_DOT | EV_POWER)) {
             for (i = 0; i < 3; i++) p->ghost_dot_counter[i] = world.house.counter(i);
             render_erase_tile(world.pac.eat_tx, world.pac.eat_ty);
-            game_add_score(eaten == FOOD_POWER ? 50UL : 10UL);
+            game_add_score((events & EV_POWER) ? 50UL : 10UL);
             sound_play(world.waka_toggle ? SFX_WAKA2 : SFX_WAKA1);
             world.waka_toggle ^= 1;
-            /* TODO phase 5 : super gomme -> mode Frightened */
-            if (p->maze.dots_left == 0) {
-                phase = PH_LEVEL_DONE;
-                phase_timer = ticks_from_tenths(20);
-                sound_stop_all();
-            }
         }
-        world.update_ghosts(&p->maze, p->level);
+        if (events & EV_GHOST_EATEN) {
+            game_add_score(world.eaten_points);
+            sound_play(SFX_EAT_GHOST);
+        }
+        if (events & EV_LEVEL_CLEAR) {                   /* l'emporte sur une mort du meme tick */
+            phase = PH_LEVEL_DONE;
+            phase_timer = ticks_from_tenths(20);
+            sound_stop_all();
+        } else if (events & EV_DEATH) {
+            /* PROVISOIRE (phase 5d : animation, gel, pause) : une vie en moins, retour a READY */
+            sound_stop_all();
+            sound_play(SFX_DEATH);
+            p->lives--;
+            p->lost_life = YES;
+            if (p->lives == 0) {
+                p->playing = NO;
+                if (game_over()) return SC_GAMEOVER;
+                game_switch_player();
+                return SC_PLAY;
+            }
+            world.reset(p->level, YES, p->ghost_dot_counter);
+            phase = PH_READY;
+            phase_timer = ticks_from_tenths(20);
+            hud_invalidate();
+        }
         break;
 
     case PH_LEVEL_DONE:
@@ -174,6 +191,20 @@ static void draw_hud(u16 page, PlayerState* p, u8 pi)
     render_lives(page, p->lives > 0 ? p->lives - 1 : 0);
 }
 
+/* apparence d'un fantome : 0 normal, 1 bleu, 2 blanc (clignotement), 3 yeux */
+static u8 ghost_kind(const Ghost* g)
+{
+    const LevelDef* ld = level_def(game_player()->level);
+    long frames_left;
+
+    if (g->phase == GP_EATEN) return 3;
+    if (!g->frightened) return 0;
+    /* clignote bleu/blanc (8 + 8 images a 60 Hz) pendant les derniers nb * 16 images */
+    frames_left = (long)world.fright_ticks * 6000L / tick_hz_x100;
+    if (frames_left < (long)ld->fright_flashes * 16L && ((frames_left / 8) & 1) == 0) return 2;
+    return 1;
+}
+
 static void play_draw(u16 page)
 {
     PlayerState* p = game_player();
@@ -191,11 +222,18 @@ static void play_draw(u16 page)
             }
     }
 
-    for (g = 0; g < GHOST_COUNT; g++)
-        render_draw_ghost(page, g, (u8)(world.ghost[g]->phase == GP_EATEN ? 3 : 0),
-                          world.ghost[g]->dir, anim,
+    for (g = 0; g < GHOST_COUNT; g++) {
+        if (world.frozen() && world.eaten_ghost == (s8)g) continue;     /* son score prend sa place */
+        render_draw_ghost(page, g, ghost_kind(world.ghost[g]), world.ghost[g]->dir, anim,
                           world.ghost[g]->px() + MAZE_X,
                           world.ghost[g]->py() + MAZE_Y);
+    }
+    if (world.frozen() && world.eaten_ghost >= 0) {
+        u8 k = 0;
+        while ((200U << k) < world.eaten_points) k++;
+        render_draw_ghost_points(page, k, world.ghost[world.eaten_ghost]->px() + MAZE_X,
+                                          world.ghost[world.eaten_ghost]->py() + MAZE_Y);
+    }
 
     if (show_targets) {                                  /* debug : tuile visee par chaque fantome */
         static const u8 gcol[4] = { COL_RED, COL_PINK, COL_CYAN, COL_ORANGE };
@@ -217,8 +255,10 @@ static void play_draw(u16 page)
         render_text_cached(page, 4, MAZE_Y + MAZE_PX_H - 12, mb, COL_WHITE);
     }
 
-    render_pac_sprite(world.pac.dir, world.pac.frame(), &s);
-    render_draw_sprite(page, &s, world.pac.px() + MAZE_X, world.pac.py() + MAZE_Y);
+    if (!(world.frozen() && world.eaten_ghost >= 0)) {           /* Pac-Man disparait pendant le gel */
+        render_pac_sprite(world.pac.dir, world.pac.frame(), &s);
+        render_draw_sprite(page, &s, world.pac.px() + MAZE_X, world.pac.py() + MAZE_Y);
+    }
 
     if (phase == PH_READY)
         render_text(page, 88, MAZE_Y + 136, "READY!", COL_YELLOW);

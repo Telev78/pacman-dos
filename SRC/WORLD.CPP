@@ -1,5 +1,6 @@
 /* WORLD.CPP */
 #include "world.h"
+#include "levels.h"
 
 World::World()
 {
@@ -20,36 +21,113 @@ void World::reset(u8 level, bool8 after_death, const u8* saved)
     blinky.reset_elroy(after_death);
     waves.reset(level);
     house.reset(level, after_death, saved);
+    rng.seed(1);
     ticks = 0;
     waka_toggle = 0;
     fright_ticks = 0;
     ghosts_eaten = 0;
+    freeze_ticks = 0;
+    eaten_ghost = -1;
+    eaten_points = 0;
+    test_food = 0;
     fruit_ticks = 0;
     fruit_70_done = fruit_170_done = NO;
 }
 
-void World::update_house(u8 level)
+void World::start_fright(u8 level)
 {
-    house.update(level);
+    u8 g;
+    const LevelDef* ld = level_def(level);
+
+    ghosts_eaten = 0;
+    if (ld->fright_secs > 0) {
+        fright_ticks = ticks_from_tenths((u16)ld->fright_secs * 10U);
+        for (g = 0; g < GHOST_COUNT; g++) {
+            if (ghost[g]->phase == GP_EATEN) continue;      /* les yeux restent des yeux */
+            ghost[g]->frightened = 1;
+            ghost[g]->request_reverse();
+        }
+    } else {                                                /* niveaux sans mode effraye : demi-tour seulement */
+        for (g = 0; g < GHOST_COUNT; g++) ghost[g]->request_reverse();
+    }
 }
 
-u8 World::update_pac(MazeState* maze, u8 wanted_dir, u8 level)
+void World::end_fright()
 {
-    u8 food;
-
-    ticks++;
-    food = pac.update(maze, wanted_dir, level);
-    if (food) house.on_dot_eaten();
-    return food;
+    u8 g;
+    fright_ticks = 0;
+    for (g = 0; g < GHOST_COUNT; g++) ghost[g]->frightened = 0;
 }
 
-void World::update_ghosts(const MazeState* maze, u8 level)
+/* collision : STRICTEMENT la meme tuile. Effraye : mange (200, 400, 800, 1600, gel 1 s) ;
+   actif et non effraye : Pac-Man meurt ; yeux, maison, sortie : sans danger. */
+u8 World::check_collisions()
+{
+    u8 g;
+    Ghost* gh;
+
+    for (g = 0; g < GHOST_COUNT; g++) {
+        gh = ghost[g];
+        if (pac.tile_x() != gh->tile_x() || pac.tile_y() != gh->tile_y()) continue;
+        if (gh->frightened) {
+            gh->phase = GP_EATEN;               /* yeux : ils ne courent qu'apres le gel */
+            gh->frightened = 0;
+            ghosts_eaten++;
+            eaten_points = (u16)(200U << (ghosts_eaten - 1));
+            if (eaten_points > 1600) eaten_points = 1600;
+            eaten_ghost = (s8)g;
+            freeze_ticks = ticks_from_tenths(10);
+            return EV_GHOST_EATEN;
+        }
+        if (gh->phase == GP_ACTIVE) return EV_DEATH;
+    }
+    return 0;
+}
+
+void World::tick_timers(u8 level)
 {
     u8 g;
 
-    if (waves.update(level, (bool8)(fright_ticks != 0))) {
+    if (waves.update(level, fright_active())) {
         for (g = 0; g < GHOST_COUNT; g++) ghost[g]->on_wave_change(waves.mode());
     }
-    blinky.update_elroy(maze->dots_left, level, clyde);
+    if (fright_ticks) {
+        fright_ticks--;
+        if (!fright_ticks) end_fright();
+    }
+}
+
+void World::move_ghosts(const MazeState* maze, u8 level, u8 food)
+{
+    u8 g;
+
+    /* Elroy voit le nombre de gommes d'avant la gomme de ce tick (comme .NET) */
+    blinky.update_elroy((u16)(maze->dots_left + (food ? 1 : 0)), level, clyde);
     for (g = 0; g < GHOST_COUNT; g++) ghost[g]->update(*this, level);
+}
+
+u8 World::update(MazeState* maze, u8 wanted_dir, u8 level)
+{
+    u8 food, events = 0;
+
+    if (freeze_ticks) {                         /* gel : rien ne bouge */
+        freeze_ticks--;
+        if (!freeze_ticks) eaten_ghost = -1;
+        return 0;
+    }
+    ticks++;
+
+    tick_timers(level);
+    house.update(level);
+    food = pac.update(maze, wanted_dir, level, fright_active());
+    if (test_food) { food = test_food; test_food = 0; }
+    move_ghosts(maze, level, food);
+
+    if (food) {                                 /* effets de la gomme : apres le mouvement des fantomes */
+        events |= (food == FOOD_POWER) ? EV_POWER : EV_DOT;
+        house.on_dot_eaten();
+        if (food == FOOD_POWER) start_fright(level);
+        if (maze->dots_left == 0) return (u8)(events | EV_LEVEL_CLEAR);   /* la victoire l'emporte */
+    }
+    return (u8)(events | check_collisions());
 }

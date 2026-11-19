@@ -83,7 +83,7 @@ u8 Pacman::eat(MazeState* maze)
     return food;
 }
 
-u8 Pacman::update(MazeState* maze, u8 wanted_dir, u8 level)
+u8 Pacman::update(MazeState* maze, u8 wanted_dir, u8 level, bool8 frightened)
 {
     u8 steps, i, food = 0;
     bool8 moved = NO;
@@ -94,7 +94,8 @@ u8 Pacman::update(MazeState* maze, u8 wanted_dir, u8 level)
         return 0;
     }
 
-    steps = pixels_to_move(speed_fp(level_def(level)->pac_speed));
+    steps = pixels_to_move(speed_fp(frightened ? level_def(level)->pac_fright_speed
+                                               : level_def(level)->pac_speed));
     for (i = 0; i < steps; i++) {
         if (!step()) break;
         moved = YES;

@@ -15,7 +15,7 @@ public:
 
     /* Un tick. Retourne FOOD_DOT / FOOD_POWER si une gomme vient d'etre mangee
        (tuile dans eat_tx / eat_ty), sinon 0. */
-    u8 update(MazeState* maze, u8 wanted_dir, u8 level);
+    u8 update(MazeState* maze, u8 wanted_dir, u8 level, bool8 frightened);
 
     u8 frame() const;       /* image de la bouche : 0 fermee, 1 demi, 2 grande */
 

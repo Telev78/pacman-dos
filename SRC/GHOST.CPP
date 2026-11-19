@@ -42,10 +42,17 @@ void Ghost::release()
     if (phase == GP_HOUSE) phase = GP_EXITING;
 }
 
+/* actif : demi-tour a la prochaine tuile ; dans la maison ou en sortie : la demande est
+   gardee et le fantome sortira vers la droite au lieu de la gauche */
+void Ghost::request_reverse()
+{
+    if (phase != GP_EATEN) reverse = 1;
+}
+
 void Ghost::on_wave_change(u8 new_mode)
 {
     if (phase == GP_ACTIVE) mode = new_mode;
-    if (phase != GP_EATEN) reverse = 1;     /* memorise dans la maison : applique a la sortie */
+    request_reverse();
 }
 
 void Ghost::current_target(const World& w, int* tx, int* ty) const
@@ -91,6 +98,29 @@ u8 Ghost::choose_direction(const World& w, int tx, int ty)
     return best_dir;
 }
 
+/* fantome effraye : le generateur choisit une direction de depart, puis on teste dans le
+   sens horaire (haut, droite, bas, gauche) ; demi-tour interdit */
+u8 Ghost::choose_frightened_direction(World& w, int tx, int ty)
+{
+    static const u8 clockwise[4] = { DIR_UP, DIR_RIGHT, DIR_DOWN, DIR_LEFT };
+    u8 start = w.rng.next4();
+    u8 i, d;
+    int nx, ny;
+
+    for (i = 0; i < 4; i++) {
+        d = clockwise[(start + i) & 3];
+        if (d == dir_opposite(dir)) continue;
+        nx = tx + dir_dx(d);
+        ny = ty + dir_dy(d);
+        if (nx < 0 || nx >= MAZE_W || ny < 0 || ny >= MAZE_H) {
+            if (ny == 14 && dir_is_horizontal(d)) return d;      /* hors grille : seul le tunnel est valide */
+            continue;
+        }
+        if (!(maze_terrain(nx, ny) & (T_WALL | T_DOOR))) return d;
+    }
+    return dir;                                                   /* securite : fantome coince */
+}
+
 u16 Ghost::speed(u8 level) const
 {
     const LevelDef* ld = level_def(level);
@@ -131,7 +161,7 @@ void Ghost::move_exiting(const World& w)
     }
 }
 
-void Ghost::move_in_maze(const World& w)
+void Ghost::move_in_maze(World& w)
 {
     if (centered()) {                           /* centre de tuile : decision */
         if (reverse && phase == GP_ACTIVE) {
@@ -139,7 +169,8 @@ void Ghost::move_in_maze(const World& w)
             reverse = 0;
         } else {
             reverse = 0;
-            dir = choose_direction(w, tile_x(), tile_y());
+            if (phase == GP_ACTIVE && frightened) dir = choose_frightened_direction(w, tile_x(), tile_y());
+            else                                  dir = choose_direction(w, tile_x(), tile_y());
         }
     }
     move_one_pixel();

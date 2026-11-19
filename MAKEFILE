@@ -1,5 +1,5 @@
-# MAKEFILE - Isotope (Borland MAKE 3.x, Borland C++ 3.1)
-# Usage : BUILD.BAT [D|C]   (D = debug avec journal, C = nettoyer)
+# MAKEFILE - PACMAN (Borland MAKE 3.x, Borland C++ 3.1)
+# Usage : make
 #
 # -ml   modele Large      -3 386
 # -O2   vitesse           -f-  pas de virgule flottante (detecte les oublis)
@@ -54,6 +54,7 @@ BUILD_OBJS = $(OBJ_DIR)\MAIN.obj \
 			$(OBJ_DIR)\SND_SPK.obj \
 			$(OBJ_DIR)\DIRTY.obj \
 			$(OBJ_DIR)\DBGFX.obj \
+			$(OBJ_DIR)\NETRAND.obj \
 			$(OBJ_DIR)\TEST_X.obj 
 
 # 1. RÈGLE DE LIAISON FINALE
