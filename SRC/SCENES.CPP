@@ -4,7 +4,7 @@
 #include "scenes.h"
 #include "config.h"
 #include "game.h"
-#include "entities.h"
+#include "world.h"
 #include "levels.h"
 #include "render.h"
 #include "dirty.h"
@@ -76,7 +76,7 @@ static void play_enter(void)
     PlayerState* p = game_player();
     int tx, ty;
 
-    entities_reset(&world, p->level, p->lost_life, p->ghost_dot_counter);
+    world.reset(p->level, p->lost_life, p->ghost_dot_counter);
     prepare_view(&p->maze);
 
     power_n = 0;                                    /* repere les super gommes pour le clignotement */
@@ -98,7 +98,7 @@ static void play_enter(void)
 static int play_update(void)
 {
     PlayerState* p = game_player();
-    u8 eaten;
+    u8 eaten, i;
 
     if (key_pressed_edge(SC_ESC)) return SC_TITLE;
     if (key_pressed_edge(SC_P)) paused = (bool8)!paused;
@@ -112,12 +112,11 @@ static int play_update(void)
         break;
 
     case PH_RUN:
-        house_update(&world, p->level);
-        eaten = pac_update(&world, &p->maze, input_dir(), p->level);
+        world.update_house(p->level);
+        eaten = world.update_pac(&p->maze, input_dir(), p->level);
         if (eaten) {
-            house_on_dot(&world);
-            memcpy(p->ghost_dot_counter, world.house_cnt, 3);
-            render_erase_tile(world.eat_tx, world.eat_ty);
+            for (i = 0; i < 3; i++) p->ghost_dot_counter[i] = world.house.counter(i);
+            render_erase_tile(world.pac.eat_tx, world.pac.eat_ty);
             game_add_score(eaten == FOOD_POWER ? 50UL : 10UL);
             sound_play(world.waka_toggle ? SFX_WAKA2 : SFX_WAKA1);
             world.waka_toggle ^= 1;
@@ -128,7 +127,7 @@ static int play_update(void)
                 sound_stop_all();
             }
         }
-        ghosts_update(&world, &p->maze, p->level);
+        world.update_ghosts(&p->maze, p->level);
         break;
 
     case PH_LEVEL_DONE:
@@ -193,33 +192,33 @@ static void play_draw(u16 page)
     }
 
     for (g = 0; g < GHOST_COUNT; g++)
-        render_draw_ghost(page, g, (u8)(world.ghost[g].phase == GP_EATEN ? 3 : 0),
-                          world.ghost[g].dir, anim,
-                          (int)(world.ghost[g].x >> 8) + MAZE_X,
-                          (int)(world.ghost[g].y >> 8) + MAZE_Y);
+        render_draw_ghost(page, g, (u8)(world.ghost[g]->phase == GP_EATEN ? 3 : 0),
+                          world.ghost[g]->dir, anim,
+                          world.ghost[g]->px() + MAZE_X,
+                          world.ghost[g]->py() + MAZE_Y);
 
     if (show_targets) {                                  /* debug : tuile visee par chaque fantome */
         static const u8 gcol[4] = { COL_RED, COL_PINK, COL_CYAN, COL_ORANGE };
         int ttx, tty;
         char mb[20];
-        const char* ms = world.global_mode == GM_SCATTER ? "SCATTER " : "CHASE ";
+        const char* ms = world.waves.mode() == GM_SCATTER ? "SCATTER " : "CHASE ";
         u8 n = 0;
         while (*ms) mb[n++] = *ms++;
-        mb[n++] = (char)('0' + world.phase_index % 10);
+        mb[n++] = (char)('0' + world.waves.index() % 10);
         mb[n++] = ' ';
         mb[n++] = 'E';
-        mb[n++] = (char)('0' + world.elroy % 10);
+        mb[n++] = (char)('0' + world.blinky.elroy % 10);
         mb[n] = 0;
         for (g = 0; g < GHOST_COUNT; g++) {
-            if (world.ghost[g].phase != GP_ACTIVE && world.ghost[g].phase != GP_EATEN) continue;
-            ghost_target_now(&world, g, &ttx, &tty);
+            if (world.ghost[g]->phase != GP_ACTIVE && world.ghost[g]->phase != GP_EATEN) continue;
+            world.ghost[g]->current_target(world, &ttx, &tty);
             render_marker(page, ttx, tty, gcol[g]);
         }
         render_text_cached(page, 4, MAZE_Y + MAZE_PX_H - 12, mb, COL_WHITE);
     }
 
-    render_pac_sprite(world.pac.dir, pac_frame(&world), &s);
-    render_draw_sprite(page, &s, (int)(world.pac.x >> 8) + MAZE_X, (int)(world.pac.y >> 8) + MAZE_Y);
+    render_pac_sprite(world.pac.dir, world.pac.frame(), &s);
+    render_draw_sprite(page, &s, world.pac.px() + MAZE_X, world.pac.py() + MAZE_Y);
 
     if (phase == PH_READY)
         render_text(page, 88, MAZE_Y + 136, "READY!", COL_YELLOW);
