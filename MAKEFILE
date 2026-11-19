@@ -1,0 +1,69 @@
+# MAKEFILE - Isotope (Borland MAKE 3.x, Borland C++ 3.1)
+# Usage : BUILD.BAT [D|C]   (D = debug avec journal, C = nettoyer)
+#
+# -ml   modele Large      -3 386
+# -O2   vitesse           -f-  pas de virgule flottante (detecte les oublis)
+# -w    tous les avertissements    -v  infos de debug (Turbo Debugger)
+
+# Chemins du projet
+SRC_DIR   = .\src
+BUILD_DIR = .\build
+EXE		  = PACMAN.EXE
+
+# Chemins Borland C++ 3.1
+BC_PATH  = C:\BORLANDC
+INCLUDES = -I$(BC_PATH)\INCLUDE -I$(SRC_DIR)
+LIBS     = -L$(BC_PATH)\LIB
+BGI      = $(BC_PATH)\BGI
+CC       = bcc
+
+
+# Indique à Borland Make où chercher les fichiers sources .cpp
+.path.cpp = $(SRC_DIR)
+.autodepend
+
+# Par défaut, si DEBUG n'est pas défini, on est en Release
+!ifdef DEBUG
+CFLAGS = -ml -v -w -f- -y -O- -N- -DDEBUG $(INCLUDES)   
+!else
+CFLAGS = -ml -v- -O2 -f- -G -vi -3 -d -y- -N- $(INCLUDES)   
+!endif
+
+TARGET = $(BUILD_DIR)\$(EXE)
+
+# Fichiers objets générés dans le dossier build
+BUILD_OBJS = $(BUILD_DIR)\MAIN.obj \
+ 			$(BUILD_DIR)\VGA_MODX.obj \
+			$(BUILD_DIR)\BLIT.obj \
+			$(BUILD_DIR)\TIMER.obj \
+			$(BUILD_DIR)\INPUT.obj  \
+			$(BUILD_DIR)\ASSETS.obj \
+			$(BUILD_DIR)\RENDER.obj \
+			$(BUILD_DIR)\MAZE.obj \
+			$(BUILD_DIR)\LEVELS.obj \
+			$(BUILD_DIR)\ENTITIES.obj \
+			$(BUILD_DIR)\GAME.obj \
+			$(BUILD_DIR)\SCENES.obj \
+			$(BUILD_DIR)\INTERMIS.obj \
+			$(BUILD_DIR)\SOUND.obj \
+			$(BUILD_DIR)\SND_SPK.obj \
+			$(BUILD_DIR)\DIRTY.obj \
+			$(BUILD_DIR)\DBGFX.obj \
+			$(BUILD_DIR)\TEST_X.obj 
+
+# 1. RÈGLE DE LIAISON FINALE
+$(TARGET): $(BUILD_OBJS)
+	$(CC) $(CFLAGS) $(LIBS) -e$(TARGET) @&&|
+$(BUILD_OBJS)
+|
+
+
+# 2. RÈGLE GÉNÉRIQUE DE COMPILATION (.cpp -> .obj dans BUILD_DIR)
+.cpp.obj:
+	$(CC) $(CFLAGS) -n$(BUILD_DIR) -c $<
+
+# Nettoyage complet
+clean:
+	del $(BUILD_DIR)\*.obj
+	del $(TARGET)
+	del $(BUILD_DIR)\log.txt	

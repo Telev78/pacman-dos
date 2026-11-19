@@ -1,0 +1,268 @@
+/* RENDER.CPP */
+#include <string.h>
+#include "config.h"
+#include "render.h"
+#include "vga_modx.h"
+#include "dirty.h"
+#include "dbgfx.h"
+
+Assets assets;
+char render_error[40];
+bool8 render_debug = NO;
+
+const Clip clip_maze = { 0, MAZE_Y, MAZE_PX_W, MAZE_Y + MAZE_PX_H };
+static const Clip clip_screen = { 0, 0, SCREEN_W, SCREEN_H };
+
+static u8 pidx(u16 page)
+{
+    return (page == PAGE0_OFS) ? 0 : 1;
+}
+
+static int try_sheet(const char* name, Sheet* s, u8 cw, u8 ch)
+{
+    if (sheet_load(name, s, cw, ch) != 0) {
+        strncpy(render_error, name, sizeof(render_error) - 1);
+        render_error[sizeof(render_error) - 1] = 0;
+        return 1;
+    }
+    return 0;
+}
+
+int render_load_assets(void)
+{
+    render_error[0] = 0;
+    memset(&assets, 0, sizeof(assets));
+    if (palette_load("ASSETS\\PALETTE.PAL", assets.palette)) {
+        strcpy(render_error, "ASSETS\\PALETTE.PAL");
+        return 1;
+    }
+    if (try_sheet("ASSETS\\MAZE.DAT",   &assets.maze,   0,  0))  return 1;
+    if (assets.maze.w != MAZE_PX_W || assets.maze.h != MAZE_PX_H) {
+        strcpy(render_error, "ASSETS\\MAZE.DAT (taille)");
+        return 1;
+    }
+    if (try_sheet("ASSETS\\TILES.DAT",  &assets.tiles,  8,  8))  return 1;
+    if (try_sheet("ASSETS\\PACMAN.DAT", &assets.pacman, 16, 16)) return 1;
+    if (try_sheet("ASSETS\\GHOSTS.DAT", &assets.ghosts, 16, 16)) return 1;
+    if (try_sheet("ASSETS\\BONUS.DAT",  &assets.bonus,  16, 16)) return 1;
+    if (try_sheet("ASSETS\\FONT.DAT",   &assets.font,   8,  8))  return 1;
+    if (try_sheet("ASSETS\\LIFE.DAT",   &assets.life,   16, 16)) return 1;
+    return 0;
+}
+
+void render_free_assets(void)
+{
+    sheet_free(&assets.maze);   sheet_free(&assets.tiles);
+    sheet_free(&assets.pacman); sheet_free(&assets.ghosts);
+    sheet_free(&assets.bonus);  sheet_free(&assets.font);
+    sheet_free(&assets.life);
+}
+
+const u8* render_palette(void)
+{
+    return render_debug ? dbg_palette() : assets.palette;
+}
+
+void render_build_maze_cache(const MazeState* m)
+{
+    int tx, ty;
+    u8 f;
+    Sprite spr;
+    Clip c = { 0, 0, MAZE_PX_W, MAZE_PX_H };    /* coordonnees relatives au cache */
+
+    if (render_debug) {
+        dbg_build_maze_cache(m);
+        return;
+    }
+    sheet_cell(&assets.maze, 0, &spr);                      /* decor complet, sans gommes */
+    blit_sprite(CACHE_MAZE_OFS, MAZE_STRIDE, 0, 0, &spr, &c, YES);
+    for (ty = 0; ty < MAZE_H; ty++)
+        for (tx = 0; tx < MAZE_W; tx++) {
+            f = m->food[ty][tx];
+            if (!f) continue;
+            sheet_cell(&assets.tiles, f == FOOD_POWER ? TILE_POWER : TILE_DOT, &spr);
+            blit_sprite(CACHE_MAZE_OFS, MAZE_STRIDE, tx * 8, ty * 8, &spr, &c, YES);
+        }
+}
+
+/* fenetre 8x8 du decor (sans gomme) */
+static void maze_tile_sprite(int tx, int ty, Sprite* out)
+{
+    out->w = 8; out->h = 8;
+    out->stride = assets.maze.w;
+    out->px = assets.maze.px + (unsigned long)(ty * 8) * assets.maze.w + tx * 8;
+}
+
+void render_blink_power(u16 page, int tx, int ty)
+{
+    Sprite spr;
+    if (render_debug) {
+        vga_fill_rect(page, BYTES_PER_LINE, tx * 8, MAZE_Y + ty * 8, 8, 8, 0);
+    } else {
+        maze_tile_sprite(tx, ty, &spr);
+        blit_sprite(page, BYTES_PER_LINE, tx * 8, MAZE_Y + ty * 8, &spr, &clip_screen, YES);
+    }
+    dirty_add(pidx(page), tx * 8, MAZE_Y + ty * 8, 8, 8);
+}
+
+void render_erase_tile(int tx, int ty)
+{
+    Sprite spr;
+    Clip c = { 0, 0, MAZE_PX_W, MAZE_PX_H };
+    if (render_debug) {
+        dbg_erase_tile(tx, ty);
+    } else {
+        maze_tile_sprite(tx, ty, &spr);                 /* redessine le decor de cette tuile */
+        blit_sprite(CACHE_MAZE_OFS, MAZE_STRIDE, tx * 8, ty * 8, &spr, &c, YES);
+    }
+    dirty_add_both(tx * 8, MAZE_Y + ty * 8, 8, 8);     /* les deux pages doivent etre mises a jour */
+}
+
+void render_begin(u16 page)
+{
+    dirty_restore(pidx(page), page);
+}
+
+void render_panel(u16 page)
+{
+    if (render_debug) { dbg_panel(page); return; }
+    vga_fill_rect(page, BYTES_PER_LINE, PANEL_X, 0, PANEL_W, SCREEN_H, COL_BLACK2);
+    render_text(page, 232, 58, "HIGH SCORE", COL_RED);
+    render_text(page, 232, 92, "1UP", COL_WHITE);
+    render_text(page, 232, 130, "LEVEL", COL_WHITE);
+}
+
+void render_panel_clip(u16 page, int x, int y, int w, int h)
+{
+    vga_fill_rect(page, BYTES_PER_LINE, x, y, w, h, COL_BLACK2);
+}
+
+/* cellule de la police pour un caractere (-1 = pas de glyphe) :
+   ligne 0 : A..O ; ligne 1 : P..Z ! (c) pts ; ligne 2 : 0..9 / - " */
+static int font_cell(char c)
+{
+    if (c >= 'a' && c <= 'z') c = (char)(c - 32);
+    if (c >= 'A' && c <= 'Z') return (c - 'A') + (c >= 'P' ? 1 : 0);
+    if (c >= '0' && c <= '9') return 32 + (c - '0');
+    if (c == '!') return 27;
+    if (c == '/') return 42;
+    if (c == '-') return 43;
+    if (c == '"') return 44;
+    return -1;                                  /* espace et caracteres absents de la police */
+}
+
+void render_text(u16 page, int x, int y, const char* s, u8 color)
+{
+    Sprite spr;
+    u8 tmp[64];
+    int i, ci;
+    int x0 = x;
+    int len = (int)strlen(s);
+
+    if (render_debug) {
+        dbg_text(page, x, y, s, color, 0xFF);
+    } else {
+        for (; *s; s++, x += 8) {
+            ci = font_cell(*s);
+            if (ci < 0) continue;
+            sheet_cell(&assets.font, (u16)ci, &spr);
+            for (i = 0; i < 64; i++)
+                tmp[i] = spr.px[(i >> 3) * spr.stride + (i & 7)] ? color : 0;
+            spr.px = tmp;
+            spr.stride = 8;
+            blit_sprite(page, BYTES_PER_LINE, x, y, &spr, &clip_screen, NO);
+        }
+    }
+    /* zone a restaurer a la prochaine frame (ignoree hors labyrinthe) */
+    dirty_add(pidx(page), x0, y, len * 8, 8);
+}
+
+static u8   tc_buf[16 * 8 * 8];
+static char tc_str[17];
+static u8   tc_col = 0xFF;
+
+void render_text_cached(u16 page, int x, int y, const char* s, u8 color)
+{
+    Sprite spr;
+    int len = (int)strlen(s);
+
+    if (render_debug || len > 16) { render_text(page, x, y, s, color); return; }
+    if (color != tc_col || strcmp(s, tc_str) != 0) {
+        int k, row, col, ci;
+        u8* d;
+        const u8 far* p;
+        memset(tc_buf, 0, sizeof(tc_buf));
+        for (k = 0; k < len; k++) {
+            ci = font_cell(s[k]);
+            if (ci < 0) continue;
+            sheet_cell(&assets.font, (u16)ci, &spr);
+            for (row = 0; row < 8; row++) {
+                p = spr.px + (u16)row * spr.stride;
+                d = tc_buf + row * (len * 8) + k * 8;
+                for (col = 0; col < 8; col++) d[col] = p[col] ? color : 0;
+            }
+        }
+        strcpy(tc_str, s);
+        tc_col = color;
+    }
+    spr.w = (u8)(len * 8);
+    spr.h = 8;
+    spr.stride = (u16)(len * 8);
+    spr.px = tc_buf;
+    blit_sprite(page, BYTES_PER_LINE, x, y, &spr, &clip_screen, NO);
+    dirty_add(pidx(page), x, y, len * 8, 8);
+}
+
+void render_draw_sprite(u16 page, const Sprite* s, int cx, int cy)
+{
+    int x = cx - (s->w >> 1);
+    int y = cy - (s->h >> 1);
+    blit_sprite(page, BYTES_PER_LINE, x, y, s, &clip_maze, NO);
+    dirty_add(pidx(page), x, y, s->w, s->h);
+}
+
+void render_pac_sprite(u8 dir, u8 frame, Sprite* out)
+{
+    if (render_debug) dbg_pac_sprite(dir, frame, out);
+    else sheet_cell(&assets.pacman, (frame == 0) ? 2 : dir * 5 + (2 - frame), out);   /* 0 fermee, 1 demi, 2 grande */
+}
+
+void render_draw_ghost(u16 page, u8 ghost, u8 kind, u8 dir, u8 frame, int cx, int cy)
+{
+    Sprite s;
+    if (render_debug) {
+        dbg_ghost_sprite(ghost, kind, dir, frame, &s);
+        render_draw_sprite(page, &s, cx, cy);
+        return;
+    }
+    if (kind == 0)      sheet_cell(&assets.ghosts, ghost * 8 + dir * 2 + (frame & 1), &s);
+    else if (kind == 1) sheet_cell(&assets.ghosts, 32 + (frame & 1), &s);        /* bleu */
+    else if (kind == 2) sheet_cell(&assets.ghosts, 34 + (frame & 1), &s);        /* blanc */
+    else                sheet_cell(&assets.ghosts, 36 + dir, &s);                /* yeux */
+    render_draw_sprite(page, &s, cx, cy);
+}
+
+void render_marker(u16 page, int tx, int ty, u8 color)
+{
+    int x, y;
+    if (tx < 0) tx = 0;
+    if (tx >= MAZE_W) tx = MAZE_W - 1;
+    if (ty < 0) ty = 0;
+    if (ty >= MAZE_H) ty = MAZE_H - 1;
+    x = MAZE_X + tx * 8 + 2;
+    y = MAZE_Y + ty * 8 + 2;
+    vga_fill_rect(page, BYTES_PER_LINE, x, y, 4, 4, color);
+    dirty_add(pidx(page), x, y, 4, 4);
+}
+
+void render_lives(u16 page, int lives)
+{
+    int i;
+    Sprite s;
+    vga_fill_rect(page, BYTES_PER_LINE, 0, HUD_Y, MAZE_PX_W, 16, COL_BLACK2);
+    for (i = 0; i < lives; i++) {
+        if (render_debug) dbg_pac_sprite(DIR_LEFT, 1, &s);
+        else sheet_cell(&assets.life, 0, &s);
+        blit_sprite(page, BYTES_PER_LINE, 16 + i * 16, HUD_Y, &s, &clip_screen, NO);
+    }
+}

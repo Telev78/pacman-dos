@@ -1,0 +1,17 @@
+
+build/*
+BORLANDC/
+PROJECT/*.dsk
+TESTS/
+ASSETS/*.DAT
+ASSETS/*.PAL
+
+*.obj
+
+# --- Exécutables finaux ---
+*.EXE
+LOG.TXT
+
+# --- Fichiers Système ---
+.DS_Store
+Thumbs.db

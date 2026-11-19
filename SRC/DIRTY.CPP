@@ -1,0 +1,63 @@
+/* DIRTY.CPP */
+#include "config.h"
+#include "dirty.h"
+#include "blit.h"
+
+struct DRect { int x0, y0, x1, y1; };
+
+static DRect list[2][MAX_DIRTY];
+static u8    count[2];
+static bool8 full[2];
+
+void dirty_reset(void)
+{
+    count[0] = count[1] = 0;
+    full[0] = full[1] = YES;
+}
+
+void dirty_add(u8 pg, int x, int y, int w, int h)
+{
+    int x1 = x + w, y1 = y + h;
+    DRect* r;
+
+    if (full[pg]) return;
+    if (x  < MAZE_X)              x  = MAZE_X;
+    if (y  < MAZE_Y)              y  = MAZE_Y;
+    if (x1 > MAZE_X + MAZE_PX_W)  x1 = MAZE_X + MAZE_PX_W;
+    if (y1 > MAZE_Y + MAZE_PX_H)  y1 = MAZE_Y + MAZE_PX_H;
+    if (x >= x1 || y >= y1) return;
+
+    x  &= ~3;                    /* alignement sur 4 pixels (1 octet par plan) */
+    x1  = (x1 + 3) & ~3;
+
+    if (count[pg] >= MAX_DIRTY) { full[pg] = YES; return; }
+    r = &list[pg][count[pg]++];
+    r->x0 = x; r->y0 = y; r->x1 = x1; r->y1 = y1;
+}
+
+void dirty_add_both(int x, int y, int w, int h)
+{
+    dirty_add(0, x, y, w, h);
+    dirty_add(1, x, y, w, h);
+}
+
+void dirty_restore(u8 pg, u16 page_ofs)
+{
+    u8 i;
+    DRect* r;
+
+    if (full[pg]) {
+        blit_latch(page_ofs + MAZE_Y * BYTES_PER_LINE, CACHE_MAZE_OFS,
+                   MAZE_STRIDE, BYTES_PER_LINE, MAZE_STRIDE, MAZE_PX_H);
+        full[pg] = NO;
+    } else {
+        for (i = 0; i < count[pg]; i++) {
+            r = &list[pg][i];
+            blit_latch(page_ofs + (u16)r->y0 * BYTES_PER_LINE + (r->x0 >> 2),
+                       CACHE_MAZE_OFS + (u16)(r->y0 - MAZE_Y) * MAZE_STRIDE + (r->x0 >> 2),
+                       MAZE_STRIDE, BYTES_PER_LINE,
+                       (u16)((r->x1 - r->x0) >> 2), (u16)(r->y1 - r->y0));
+        }
+    }
+    count[pg] = 0;
+}

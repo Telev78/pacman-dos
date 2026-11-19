@@ -1,0 +1,59 @@
+/* RENDER.H - assets charges (ou graphismes de debug) + rendu d'une frame
+ *
+ * Pipeline : render_begin(page) restaure uniquement les rectangles sales de la
+ * page (voir DIRTY.H), puis on dessine les sprites avec render_draw_*, qui
+ * enregistrent leur rectangle. Les gommes mangees sont effacees dans le cache
+ * (render_erase_tile) et marquees sales sur les deux pages.
+ */
+#ifndef PM_RENDER_H
+#define PM_RENDER_H
+#include "pmtypes.h"
+#include "assets.h"
+#include "blit.h"
+#include "maze.h"
+
+struct Assets {
+    u8    palette[768];
+    Sheet maze;         /* 224x248, une cellule : decor sans gommes */
+    Sheet tiles;        /* 8x8 : 0 vide, 1 gomme, 2 super gomme */
+    Sheet pacman;       /* 16x16, 5 colonnes : ligne = direction (droite, gauche, haut, bas) ;
+                           colonne 0 grande bouche, 1 demi, 2 fermee (ligne 0 seulement) ;
+                           colonnes 2..4 des lignes 1..3 + 3..4 : animation de mort (a decoder) */
+    Sheet ghosts;       /* 16x16, 8 colonnes : lignes 0..3 = Blinky, Pinky, Inky, Clyde,
+                           colonne = direction*2 + image ; ligne 4 : 0..1 bleu, 2..3 blanc,
+                           4..7 yeux (droite, gauche, haut, bas) */
+    Sheet bonus;        /* 16x16, 8 colonnes : ligne 0 fruits, lignes 1..2 scores */
+    Sheet font;         /* 8x8, 16 colonnes : voir font_cell() */
+    Sheet life;         /* 16x16 */
+};
+
+extern Assets assets;
+extern char render_error[40];
+extern bool8 render_debug;             /* YES : graphismes de debug (DBGFX), aucun asset */
+
+int  render_load_assets(void);         /* 0 = ok ; sinon render_error contient le fichier */
+void render_free_assets(void);
+const u8* render_palette(void);
+
+void render_build_maze_cache(const MazeState* m);        /* decor + gommes du joueur courant */
+void render_blink_power(u16 page, int tx, int ty);        /* masque une super gomme sur une page */
+void render_erase_tile(int tx, int ty);                   /* gomme mangee (cache + 2 pages) */
+void render_begin(u16 page);                              /* restaure le fond de cette page */
+void render_panel(u16 page);                              /* panneau lateral statique */
+void render_panel_clip(u16 page, int x, int y, int w, int h);   /* restaure une zone du panneau */
+void render_text(u16 page, int x, int y, const char* s, u8 color);
+/* idem, mais le texte (<= 16 caracteres) est pre-compose une fois et reutilise tant qu'il ne change pas :
+   a utiliser pour un texte redessine a chaque image (debug, compteurs) */
+void render_text_cached(u16 page, int x, int y, const char* s, u8 color);
+
+/* coordonnees ecran du centre */
+void render_draw_sprite(u16 page, const Sprite* s, int cx, int cy);
+void render_pac_sprite(u8 dir, u8 frame, Sprite* out);
+/* kind : 0 normal, 1 vulnerable bleu, 2 vulnerable blanc, 3 yeux */
+void render_draw_ghost(u16 page, u8 ghost, u8 kind, u8 dir, u8 frame, int cx, int cy);
+void render_marker(u16 page, int tx, int ty, u8 color);   /* debug : petit carre sur une tuile (clampe au labyrinthe) */
+void render_lives(u16 page, int lives);                   /* barre du bas : vies restantes */
+
+extern const Clip clip_maze;           /* zone labyrinthe a l'ecran */
+
+#endif

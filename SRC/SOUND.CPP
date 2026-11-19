@@ -1,0 +1,66 @@
+/* SOUND.CPP - selection du pilote et delegation */
+#include <string.h>
+#include <dos.h>
+#include "sound.h"
+
+/* Pilote muet : repli quand rien d'autre ne fonctionne. */
+static int  null_detect(void) { return 1; }
+static int  null_init(void) { return 0; }
+static void null_shutdown(void) {}
+static void null_play(u8) {}
+static void null_loop(u8) {}
+static void null_stop(void) {}
+static void null_tick(void) {}
+
+const SoundDriver snd_null = {
+    "none", null_detect, null_init, null_shutdown,
+    null_play, null_loop, null_stop, null_tick
+};
+
+/* Table des pilotes, du plus riche au plus simple (ordre de l'auto-detection).
+   Ajouter ici &snd_sblaster puis &snd_adlib quand ils existeront. */
+static const SoundDriver* drivers[] = {
+    &snd_speaker,
+    &snd_null
+};
+#define DRIVER_COUNT (sizeof(drivers) / sizeof(drivers[0]))
+
+static const SoundDriver* cur = &snd_null;
+
+int sound_init(const char* preferred)
+{
+    unsigned i;
+    sound_shutdown();
+
+    for (i = 0; i < DRIVER_COUNT; i++) {
+        if (preferred && strcmp(preferred, "auto") != 0 &&
+            strcmp(preferred, drivers[i]->name) != 0)
+            continue;
+        if (drivers[i]->detect() && drivers[i]->init() == 0) {
+            cur = drivers[i];
+            return 0;
+        }
+    }
+    cur = &snd_null;
+    return 1;
+}
+
+void sound_shutdown(void)
+{
+    if (cur != &snd_null) { cur->stop_all(); cur->shutdown(); }
+    cur = &snd_null;
+}
+
+void sound_play(u8 sfx)      { cur->play(sfx); }
+void sound_set_loop(u8 loop) { cur->set_loop(loop); }
+void sound_stop_all(void)    { cur->stop_all(); }
+void sound_tick(void)        { cur->tick(); }
+const char* sound_driver_name(void) { return cur->name; }
+
+/* La Sound Blaster gerera ses effets en DMA : sound_busy sera fourni par le pilote. */
+extern bool8 snd_speaker_busy(void);
+bool8 sound_busy(void)
+{
+    if (cur == &snd_speaker) return snd_speaker_busy();
+    return NO;
+}
