@@ -1,5 +1,6 @@
 
-build/*
+BUILD/*
+!BUILD/.keep
 BORLANDC/
 PROJECT/*.dsk
 TESTS/

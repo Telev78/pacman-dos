@@ -8,6 +8,7 @@
 # Chemins du projet
 SRC_DIR   = .\src
 BUILD_DIR = .\build
+OBJ_DIR   = .\OBJ
 EXE		  = PACMAN.EXE
 
 # Chemins Borland C++ 3.1
@@ -32,28 +33,28 @@ CFLAGS = -ml -v- -O2 -f- -G -vi -3 -d -y- -N- $(INCLUDES)
 TARGET = $(BUILD_DIR)\$(EXE)
 
 # Fichiers objets générés dans le dossier build
-BUILD_OBJS = $(BUILD_DIR)\MAIN.obj \
- 			$(BUILD_DIR)\VGA_MODX.obj \
-			$(BUILD_DIR)\BLIT.obj \
-			$(BUILD_DIR)\TIMER.obj \
-			$(BUILD_DIR)\INPUT.obj  \
-			$(BUILD_DIR)\ASSETS.obj \
-			$(BUILD_DIR)\RENDER.obj \
-			$(BUILD_DIR)\MAZE.obj \
-			$(BUILD_DIR)\PACMAN.OBJ \
-			$(BUILD_DIR)\GHOST.OBJ \
-			$(BUILD_DIR)\GHOSTHSE.OBJ \
-			$(BUILD_DIR)\WAVES.OBJ \
-			$(BUILD_DIR)\WORLD.OBJ \
-			$(BUILD_DIR)\LEVELS.obj \
-			$(BUILD_DIR)\GAME.obj \
-			$(BUILD_DIR)\SCENES.obj \
-			$(BUILD_DIR)\INTERMIS.obj \
-			$(BUILD_DIR)\SOUND.obj \
-			$(BUILD_DIR)\SND_SPK.obj \
-			$(BUILD_DIR)\DIRTY.obj \
-			$(BUILD_DIR)\DBGFX.obj \
-			$(BUILD_DIR)\TEST_X.obj 
+BUILD_OBJS = $(OBJ_DIR)\MAIN.obj \
+ 			$(OBJ_DIR)\VGA_MODX.obj \
+			$(OBJ_DIR)\BLIT.obj \
+			$(OBJ_DIR)\TIMER.obj \
+			$(OBJ_DIR)\INPUT.obj  \
+			$(OBJ_DIR)\ASSETS.obj \
+			$(OBJ_DIR)\RENDER.obj \
+			$(OBJ_DIR)\MAZE.obj \
+			$(OBJ_DIR)\PACMAN.OBJ \
+			$(OBJ_DIR)\GHOST.OBJ \
+			$(OBJ_DIR)\GHOSTHSE.OBJ \
+			$(OBJ_DIR)\WAVES.OBJ \
+			$(OBJ_DIR)\WORLD.OBJ \
+			$(OBJ_DIR)\LEVELS.obj \
+			$(OBJ_DIR)\GAME.obj \
+			$(OBJ_DIR)\SCENES.obj \
+			$(OBJ_DIR)\INTERMIS.obj \
+			$(OBJ_DIR)\SOUND.obj \
+			$(OBJ_DIR)\SND_SPK.obj \
+			$(OBJ_DIR)\DIRTY.obj \
+			$(OBJ_DIR)\DBGFX.obj \
+			$(OBJ_DIR)\TEST_X.obj 
 
 # 1. RÈGLE DE LIAISON FINALE
 $(TARGET): $(BUILD_OBJS)
@@ -64,10 +65,10 @@ $(BUILD_OBJS)
 
 # 2. RÈGLE GÉNÉRIQUE DE COMPILATION (.cpp -> .obj dans BUILD_DIR)
 .cpp.obj:
-	$(CC) $(CFLAGS) -n$(BUILD_DIR) -c $<
+	$(CC) $(CFLAGS) -n$(OBJ_DIR) -c $<
 
 # Nettoyage complet
 clean:
-	del $(BUILD_DIR)\*.obj
+	del $(OBJ_DIR)\*.obj
 	del $(TARGET)
 	del $(BUILD_DIR)\log.txt	
