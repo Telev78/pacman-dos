@@ -49,6 +49,7 @@ int render_load_assets(void)
     if (try_sheet("ASSETS\\BONUS.DAT",  &assets.bonus,  16, 16)) return 1;
     if (try_sheet("ASSETS\\FONT.DAT",   &assets.font,   8,  8))  return 1;
     if (try_sheet("ASSETS\\LIFE.DAT",   &assets.life,   16, 16)) return 1;
+    sheet_load("ASSETS\\INTER.DAT", &assets.inter, 16, 16);      /* optionnel : intermissions sans leurs sprites propres */
     sheet_load("ASSETS\\LOGO.DAT", &assets.logo, 0, 0);       /* optionnel : sans logo, le panneau reste vide en haut */
     return 0;
 }
@@ -58,7 +59,7 @@ void render_free_assets(void)
     sheet_free(&assets.maze);   sheet_free(&assets.tiles);
     sheet_free(&assets.pacman); sheet_free(&assets.ghosts);
     sheet_free(&assets.bonus);  sheet_free(&assets.font);
-    sheet_free(&assets.life);   sheet_free(&assets.logo);
+    sheet_free(&assets.life);   sheet_free(&assets.logo);   sheet_free(&assets.inter);
 }
 
 const u8* render_palette(void)
@@ -351,6 +352,17 @@ void render_level_indicator(u16 page, u8 level)
             blit_sprite(page, BYTES_PER_LINE, x, HUD_Y, &s, &clip_screen, NO);
         }
     }
+}
+
+void render_draw_inter(u16 page, int sx, int sy, int w, int h, int cx, int cy)
+{
+    Sprite s;
+    if (!assets.inter.px || render_debug) return;
+    s.w = (u8)w;
+    s.h = (u8)h;
+    s.stride = assets.inter.w;
+    s.px = assets.inter.px + (unsigned long)sy * assets.inter.w + sx;
+    render_draw_sprite(page, &s, cx, cy);
 }
 
 void render_draw_fruit(u16 page, u8 fruit, int cx, int cy)

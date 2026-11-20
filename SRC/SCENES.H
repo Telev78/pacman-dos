@@ -25,5 +25,6 @@ struct Scene {
 const Scene* scene_get(int id);    /* 0 pour SC_QUIT */
 
 extern u8 scene_intermission_id;   /* a positionner avant d'aller en SC_INTERMISSION */
+extern u8 scene_intermission_level;   /* niveau qui vient d'etre termine */
 
 #endif

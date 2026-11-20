@@ -5,6 +5,10 @@
 
 struct DRect { int x0, y0, x1, y1; };
 
+#ifdef DEBUG
+u32 dstat_full, dstat_rects, dstat_bytes;      /* profil : restaurations completes, rectangles, octets copies */
+#endif
+
 static DRect list[2][MAX_DIRTY];
 static u8    count[2];
 static bool8 full[2];
@@ -47,12 +51,18 @@ void dirty_restore(u8 pg, u16 page_ofs)
     DRect* r;
 
     if (full[pg]) {
+#ifdef DEBUG
+        dstat_full++; dstat_bytes += (u32)MAZE_STRIDE * MAZE_PX_H;
+#endif
         blit_latch(page_ofs + MAZE_Y * BYTES_PER_LINE, CACHE_MAZE_OFS,
                    MAZE_STRIDE, BYTES_PER_LINE, MAZE_STRIDE, MAZE_PX_H);
         full[pg] = NO;
     } else {
         for (i = 0; i < count[pg]; i++) {
             r = &list[pg][i];
+#ifdef DEBUG
+            dstat_rects++; dstat_bytes += (u32)((r->x1 - r->x0) >> 2) * (u32)(r->y1 - r->y0);
+#endif
             blit_latch(page_ofs + (u16)r->y0 * BYTES_PER_LINE + (r->x0 >> 2),
                        CACHE_MAZE_OFS + (u16)(r->y0 - MAZE_Y) * MAZE_STRIDE + (r->x0 >> 2),
                        MAZE_STRIDE, BYTES_PER_LINE,

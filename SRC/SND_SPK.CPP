@@ -1,7 +1,7 @@
 /* SND_SPK.CPP - pilote PC Speaker (timer 2, port 61h), une seule voix.
  *
  * Les sequences (SPKDATA.H, generees a partir des WAV du projet .NET) sont des listes de notes
- * {f0, f1, ticks} : glissando lineaire de f0 a f1 Hz sur `ticks` ticks du timer (TIMER_HZ = 120).
+ * {f0, f1, ticks} : glissando lineaire de f0 a f1 Hz sur `ticks` ticks du timer (TIMER_HZ = 120)
  * Il y a deux lecteurs : l'effet ponctuel (prioritaire) et la boucle de fond. La boucle continue
  * d'avancer sous un effet, pour rester en phase quand elle redevient audible.
  */
@@ -15,7 +15,7 @@ struct Note { u16 f0, f1; u8 ticks; };
 #include "spkdata.h"
 
 static const Note* const sfx_table[SFX_COUNT] = {
-    0, seq_intro, seq_waka1, seq_waka2, seq_fruit, seq_ghost, seq_death, seq_life, 0
+    0, seq_intro, seq_waka1, seq_waka2, seq_fruit, seq_ghost, seq_death, seq_life, seq_inter
 };
 static const Note* const loop_table[LOOP_COUNT] = {
     0, loop_siren0, loop_siren1, loop_siren2, loop_siren3, loop_siren4, loop_fright, loop_eyes

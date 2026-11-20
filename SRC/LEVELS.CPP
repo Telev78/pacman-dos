@@ -55,7 +55,26 @@ const PhaseTable* level_phases(u8 level)
     return &phases[2];
 }
 
+/* petit cache : les vitesses ne changent qu'avec le niveau ou la frequence mesuree, et le calcul
+   (divisions 32 bits) est lent sur un 286 ; il est appele pour chaque acteur a chaque tick */
+static u16  sp_pct[32];
+static long sp_hz[32];
+static u16  sp_val[32];
+
+static u16 speed_fp_x100_calc(u16 pct_x100);
+
 u16 speed_fp_x100(u16 pct_x100)
+{
+    u8 k = (u8)((pct_x100 / 50U) & 31);
+    if (sp_hz[k] != tick_hz_x100 || sp_pct[k] != pct_x100) {
+        sp_val[k] = speed_fp_x100_calc(pct_x100);
+        sp_pct[k] = pct_x100;
+        sp_hz[k]  = tick_hz_x100;
+    }
+    return sp_val[k];
+}
+
+static u16 speed_fp_x100_calc(u16 pct_x100)
 {
     /* pct/10000 * BASE/100 px/s, divise par (hz_x100/100) ticks/s, en 1/4096 px ;
        calcul en deux etapes pour rester dans 32 bits (t <= 1,2e8) */

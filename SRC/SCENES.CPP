@@ -16,6 +16,7 @@
 #include "vga_modx.h"
 
 u8 scene_intermission_id = 0;
+u8 scene_intermission_level = 1;
 
 /* type de READY! : court (niveau suivant, vie suivante), debut de partie (jingle, 4 s),
    changement de joueur (4 s sans jingle) ; les deux derniers affichent PLAYER ONE/TWO
@@ -61,6 +62,10 @@ static void virt60_off(void)
     virt60 = NO;
 }
 
+#ifdef DEBUG
+static int inter_test_start(void);               /* mode test des intermissions (build DEBUG, touche I) */
+#endif
+
 /* ------------------------------------------------------------ ECRAN TITRE (au lancement) */
 static u16 splash_timer;
 static bool8 splash_drawn[2];
@@ -76,6 +81,9 @@ static int splash_update(void)
     if (key_pressed_edge(SC_ESC)) return SC_QUIT;
     if (key_pressed_edge(SC_1)) { game_new(1); ready_mode = RM_START; return SC_PLAY; }
     if (key_pressed_edge(SC_2)) { game_new(2); ready_mode = RM_START; return SC_PLAY; }
+#ifdef DEBUG
+    if (key_pressed_edge(SC_I)) return inter_test_start();
+#endif
     if (key_pressed_edge(SC_ENTER) || key_pressed_edge(SC_SPACE)) return SC_TITLE;
     if (--splash_timer == 0) return SC_TITLE;
     return SC_STAY;
@@ -113,6 +121,9 @@ static int title_update(void)
     if (key_pressed_edge(SC_ESC)) return SC_QUIT;
     if (key_pressed_edge(SC_1)) { game_new(1); ready_mode = RM_START; return SC_PLAY; }
     if (key_pressed_edge(SC_2)) { game_new(2); ready_mode = RM_START; return SC_PLAY; }
+#ifdef DEBUG
+    if (key_pressed_edge(SC_I)) return inter_test_start();
+#endif
     if (attract_update()) return SC_DEMO;                       /* poursuite terminee : la demo */
     return SC_STAY;
 }
@@ -146,6 +157,16 @@ static bool8 victory_flash_on;                   /* murs blancs en ce moment */
 static bool8 victory_flashing;                   /* phase de clignotement : fantomes et fruit caches */
 static bool8 paused;
 static bool8 show_targets;                       /* debug : touche T */
+#ifdef DEBUG
+extern char prof_line1[20], prof_line2[20];      /* profil de la boucle principale (MAIN.CPP) */
+u32 prof_ph[4];                                  /* temps de play_draw : restauration, fruit+fantomes, Pac-Man, HUD+textes */
+u32 prof_play_frames;
+#define PROF_MARK(v)   v = timer_clocks()
+#define PROF_ADD(i, a, b)  prof_ph[i] += (b) - (a)
+#else
+#define PROF_MARK(v)
+#define PROF_ADD(i, a, b)
+#endif
 static int power_tx[4], power_ty[4], power_n;
 
 /* signature du HUD : on ne le redessine que s'il change (une fois par page) */
@@ -154,8 +175,31 @@ static u8 hud_level, hud_lives, hud_blink;
 static bool8 hud_dirty[2];                       /* textes : scores, 1UP */
 static bool8 hud_bar_dirty[2];                   /* niveau, vies, indicateur de niveau (couteux : redessine rarement) */
 
+/* Champs de texte du panneau : on ne redessine que les caracteres qui changent (par page).
+   Le dessin d'un caractere est cher (VRAM lente) : un score qui gagne 10 points ne touche qu'un ou deux chiffres. */
+enum { HF_HI, HF_1UP, HF_2UP, HF_SC1, HF_SC2, HF_COUNT };
+static char hud_shown[2][HF_COUNT][9];
+
+static void hud_field(u16 page, u8 pi, u8 f, int x, int y, const char* s, u8 color)
+{
+    char* shown = hud_shown[pi][f];
+    u8 i;
+    char one[2];
+
+    for (i = 0; s[i]; i++) {
+        if (shown[i] == s[i]) continue;
+        shown[i] = s[i];
+        render_panel_clip(page, x + i * 8, y, 8, 8);
+        if (s[i] != ' ') {
+            one[0] = s[i]; one[1] = 0;
+            render_text(page, x + i * 8, y, one, color);
+        }
+    }
+}
+
 static void hud_invalidate(void)
 {
+    memset(hud_shown, 1, sizeof(hud_shown));         /* rien n'est suppose affiche : tout est redessine */
     hud_dirty[0] = hud_dirty[1] = YES;
     hud_bar_dirty[0] = hud_bar_dirty[1] = YES;
     hud_score = 0xFFFFFFFFUL;
@@ -382,6 +426,7 @@ static int play_update(void)
             render_maze_flash(NO);
             victory_flash_on = NO;
             scene_intermission_id = intermission_after(p->level);
+            scene_intermission_level = p->level;                 /* niveau termine (indicateur de niveaux) */
             p->level++;
             game_new_level(p);
             return scene_intermission_id ? SC_INTERMISSION : SC_PLAY;
@@ -411,22 +456,19 @@ static void draw_hud(u16 page, PlayerState* p, u8 pi, bool8 animate)
 
     if (hud_dirty[pi]) {
         hud_dirty[pi] = NO;
-        render_panel_clip(page, 232, 70, 120, 8);
         sprintf(buf, "%07lu", game.hiscore);
-        render_text(page, 264, 70, buf, COL_WHITE);
+        hud_field(page, pi, HF_HI, 264, 70, buf, COL_WHITE);
 
         /* 1UP a gauche, 2UP a droite (partie a 2 joueurs) ; le joueur dont c'est le tour clignote */
         show[0] = (bool8)(cur != 0 || blink);
         show[1] = (bool8)(game.nplayers == 2 && (cur != 1 || blink));
-        render_panel_clip(page, 232, 92, 120, 8);
-        if (show[0]) render_text(page, 232, 92, "1UP", COL_WHITE);
-        if (show[1]) render_text(page, 328, 92, "2UP", COL_WHITE);
-        render_panel_clip(page, 232, 104, 120, 8);
+        hud_field(page, pi, HF_1UP, 232, 92, show[0] ? "1UP" : "   ", COL_WHITE);
+        hud_field(page, pi, HF_2UP, 328, 92, show[1] ? "2UP" : "   ", COL_WHITE);
         sprintf(buf, "%07lu", game.p[0].score);
-        render_text(page, 232, 104, buf, COL_WHITE);
+        hud_field(page, pi, HF_SC1, 232, 104, buf, COL_WHITE);
         if (game.nplayers == 2) {
             sprintf(buf, "%07lu", game.p[1].score);
-            render_text(page, 296, 104, buf, COL_WHITE);
+            hud_field(page, pi, HF_SC2, 296, 104, buf, COL_WHITE);
         }
     }
     if (hud_bar_dirty[pi]) {
@@ -472,8 +514,13 @@ static void play_draw(u16 page)
     u8 pi = (page == PAGE0_OFS) ? 0 : 1;
     u8 g, i, anim = (u8)((world.ticks >> 3) & 1);
     bool8 chars_hidden;
+#ifdef DEBUG
+    u32 pt0, pt1, pt2, pt3, pt4;
+#endif
 
+    PROF_MARK(pt0);
     render_begin(page);
+    PROF_MARK(pt1);
 
     /* super gommes clignotantes : on les recouvre une frame sur deux */
     if (((world.ticks >> 3) & 1) && !paused) {
@@ -505,6 +552,7 @@ static void play_draw(u16 page)
                                           world.ghost[world.eaten_ghost]->py() + MAZE_Y);
     }
 
+    PROF_MARK(pt2);
     if (show_targets) {                                  /* debug : tuile visee par chaque fantome */
         static const u8 gcol[4] = { COL_RED, COL_PINK, COL_CYAN, COL_ORANGE };
         int ttx, tty;
@@ -528,8 +576,15 @@ static void play_draw(u16 page)
             render_marker(page, ttx, tty, gcol[g]);
         }
         render_text_cached(page, 4, MAZE_Y + MAZE_PX_H - 12, mb, COL_WHITE);
+#ifdef DEBUG
+        if (prof_line1[0]) {
+            render_text(page, 4, MAZE_Y + MAZE_PX_H - 36, prof_line1, COL_WHITE);
+            render_text(page, 4, MAZE_Y + MAZE_PX_H - 24, prof_line2, COL_WHITE);
+        }
+#endif
     }
 
+    PROF_MARK(pt3);
     if (death_anim) {                                            /* animation de mort */
         if (render_pac_death_sprite(death_step, &s))
             render_draw_sprite(page, &s, world.pac.px() + MAZE_X, world.pac.py() + MAZE_Y);
@@ -538,6 +593,7 @@ static void play_draw(u16 page)
         render_draw_sprite(page, &s, world.pac.px() + MAZE_X, world.pac.py() + MAZE_Y);
     }
 
+    PROF_MARK(pt4);
     if (phase == PH_READY && !demo_mode) {
         render_text(page, 88, MAZE_Y + 136, "READY!", COL_YELLOW);
         if (ready_label && phase_timer > ticks_from_tenths(20))
@@ -548,6 +604,11 @@ static void play_draw(u16 page)
 
     if (demo_mode) draw_demo_hud(page, pi);
     else           draw_hud(page, p, pi, (bool8)(phase == PH_RUN && !paused));
+#ifdef DEBUG
+    PROF_ADD(0, pt0, pt1); PROF_ADD(1, pt1, pt2); PROF_ADD(2, pt3, pt4);
+    prof_ph[3] += timer_clocks() - pt4;                  /* HUD + textes ; l'overlay de la touche T (pt2..pt3) est exclu */
+    prof_play_frames++;
+#endif
 }
 static void play_leave(void) { sound_stop_all(); render_maze_flash(NO); }
 
@@ -563,10 +624,65 @@ static void demo_enter(void)
 }
 
 /* ------------------------------------------------------------ INTERMISSION */
-static void inter_enter(void) { intermission_start(scene_intermission_id); }
-static int  inter_update(void) { return intermission_update() ? SC_STAY : SC_PLAY; }
-static void inter_draw(u16 page) { intermission_draw(page); }
+#ifdef DEBUG
+static bool8 inter_test = NO;                    /* mode test (build DEBUG) : enchaine les 3 intermissions */
+static bool8 inter_label[2];
+static const u8 inter_test_level[4] = { 0, 2, 5, 9 };   /* niveaux termines correspondants */
+#endif
+
+static void inter_enter(void)
+{
+    virt60_on();                                         /* 60 images/s comme le .NET */
+    intermission_start(scene_intermission_id, scene_intermission_level);
+#ifdef DEBUG
+    inter_label[0] = inter_label[1] = NO;
+#endif
+}
+static int inter_update(void)
+{
+    if (intermission_update()) return SC_STAY;
+#ifdef DEBUG
+    if (inter_test) {                                    /* suivante, puis retour a l'attente */
+        if (scene_intermission_id < 3) {
+            scene_intermission_id++;
+            scene_intermission_level = inter_test_level[scene_intermission_id];
+            return SC_INTERMISSION;
+        }
+        inter_test = NO;
+        return SC_TITLE;
+    }
+#endif
+    return SC_PLAY;
+}
+static void inter_draw(u16 page)
+{
+    intermission_draw(page);
+#ifdef DEBUG
+    if (inter_test) {                                    /* etiquette dans le panneau (une fois par page) */
+        u8 pi = (page == PAGE0_OFS) ? 0 : 1;
+        if (!inter_label[pi]) {
+            char buf[24];
+            inter_label[pi] = YES;
+            render_panel_clip(page, 232, 250, 120, 16);
+            sprintf(buf, "TEST INTER %u/3", (unsigned)scene_intermission_id);
+            render_text(page, 232, 250, buf, COL_YELLOW);
+            render_text(page, 232, 260, "ESPACE=SUIVANTE", COL_WHITE);
+        }
+    }
+#endif
+}
 static void inter_leave(void) { sound_stop_all(); }
+
+#ifdef DEBUG
+/* touche I (ecran titre ou attente) : lance le mode test des intermissions */
+static int inter_test_start(void)
+{
+    inter_test = YES;
+    scene_intermission_id = 1;
+    scene_intermission_level = inter_test_level[1];
+    return SC_INTERMISSION;
+}
+#endif
 
 /* ------------------------------------------------------------ GAME OVER */
 static u16 go_timer;

@@ -1,6 +1,7 @@
 /* GHOST.CPP */
 #include "ghost.h"
 #include "world.h"
+#include "levels.h"
 
 /* Reperes de la maison (pixels labyrinthe, centre) */
 #define HOUSE_EXIT_X     112

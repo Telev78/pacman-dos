@@ -25,9 +25,9 @@ CC       = bcc
 
 # Par défaut, si DEBUG n'est pas défini, on est en Release
 !ifdef DEBUG
-CFLAGS = -ml -v -w -f- -y -O- -N- -DDEBUG $(INCLUDES)   
+CFLAGS = -ml -2 -O2 -G -Z -d -N- -DDEBUG $(INCLUDES) 
 !else
-CFLAGS = -ml -v- -O2 -f- -G -vi -3 -d -y- -N- $(INCLUDES)   
+CFLAGS = -ml -2 -O2 -G -Z -d -N- $(INCLUDES)   
 !endif
 
 TARGET = $(BUILD_DIR)\$(EXE)

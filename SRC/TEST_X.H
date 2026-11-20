@@ -7,5 +7,6 @@
    vsync_hz100 : frequence de balayage mesuree x100 (a reporter dans CONFIG.H)
    fps100      : images/s atteintes par l'animation x100 */
 void run_vga_test(long* vsync_hz100, long* fps100);
+void run_bench(void);      /* option /B : micro-benchmark VRAM et sprites, ecrit BENCH.TXT */
 
 #endif

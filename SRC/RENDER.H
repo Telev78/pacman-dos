@@ -26,6 +26,7 @@ struct Assets {
     Sheet font;         /* 8x8, 16 colonnes : voir font_cell() */
     Sheet life;         /* 16x16 */
     Sheet logo;         /* 120x34 : logo, en haut du panneau (optionnel) */
+    Sheet inter;        /* 96x80 : sprites des intermissions (optionnel) */
 };
 
 extern Assets assets;
@@ -68,6 +69,7 @@ void render_maze_flash(bool8 white);
 void render_clear_maze_cache(void);                        /* fond noir (cache du labyrinthe) */
 void render_bg_text(int x, int y, const char* s, u8 color);   /* texte fixe ecrit dans le fond, sur les deux pages */
 void render_draw_tile(u16 page, u8 cell, int x, int y);    /* gomme (1) ou super gomme (2) comme sprite */
+void render_draw_inter(u16 page, int sx, int sy, int w, int h, int cx, int cy);   /* rectangle de INTER.DAT, centre en (cx, cy) */
 void render_title_screen(u16 page);                   /* ecran titre plein ecran (TITLE.DAT), lu en bandes */
 void render_panel_attract(u16 page);                   /* barre du bas : vies restantes */
 

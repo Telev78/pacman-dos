@@ -1,5 +1,8 @@
 /* TEST_X.CPP - ne depend d'AUCUN fichier d'assets. */
 #include <string.h>
+#include <stdio.h>
+#include <dos.h>
+#include <conio.h>
 #include "config.h"
 #include "test_x.h"
 #include "vga_modx.h"
@@ -142,4 +145,81 @@ void run_vga_test(long* vsync_hz100, long* fps100)
     input_close();
     timer_close();
     vga_close();
+}
+
+
+/* ---------------------------------------------------------------------------------------------
+   Micro-benchmark (option /B) : mesure le cout elementaire des acces VRAM et des routines de dessin,
+   pour savoir si la machine est limitee par la memoire video ou par le code. Ecrit BENCH.TXT. */
+static u8 bench_opaque[256];
+static u8 bench_clear[256];
+
+static long bench_us(u32 clocks, long n)          /* dixiemes de microseconde par operation */
+{
+    return (long)((clocks * 10UL) / 1193UL * 1000UL / (unsigned long)n);   /* clocks*10/1193 = dixiemes de ms */
+}
+
+void run_bench(void)
+{
+    FILE* f;
+    Sprite spr;
+    Clip clip;
+    u32 t0, t1;
+    long i, r;
+    u8 far* v;
+    u8 acc = 0;
+
+    timer_init(TIMER_HZ);
+    vga_init();
+    for (i = 0; i < 256; i++) { bench_opaque[i] = 5; bench_clear[i] = 0; }
+    spr.w = 16; spr.h = 16; spr.stride = 16;
+    clip.x0 = 0; clip.y0 = 0; clip.x1 = MAZE_PX_W; clip.y1 = MAZE_PX_H;
+    draw_cache();
+
+    f = fopen("BENCH.TXT", "w");
+    if (!f) { vga_close(); timer_close(); return; }
+    fprintf(f, "Micro-benchmark (unites : dixiemes de microseconde par operation = 1/10 us)\n");
+
+    outport(0x3C4, 0x0F02);
+
+    t0 = timer_clocks();
+    for (r = 0; r < 20; r++) { v = (u8 far*)MK_FP(0xA000, 0x0000); for (i = 0; i < 1000; i++) *v++ = 0x55; }
+    t1 = timer_clocks();
+    fprintf(f, "ecriture VRAM, 1 octet (boucle C)        : %ld\n", bench_us(t1 - t0, 20000L));
+
+    t0 = timer_clocks();
+    for (r = 0; r < 20; r++) { v = (u8 far*)MK_FP(0xA000, 0x0000); for (i = 0; i < 1000; i++) acc += *v++; }
+    t1 = timer_clocks();
+    fprintf(f, "lecture VRAM, 1 octet (boucle C)         : %ld  (%d)\n", bench_us(t1 - t0, 20000L), (int)acc);
+
+    t0 = timer_clocks();
+    for (r = 0; r < 2000; r++) outport(0x3C4, 0x0F02);
+    t1 = timer_clocks();
+    fprintf(f, "outport (registre VGA)                   : %ld\n", bench_us(t1 - t0, 2000L));
+
+    t0 = timer_clocks();
+    for (r = 0; r < 5; r++) blit_latch(PAGE0_OFS, CACHE_MAZE_OFS, MAZE_STRIDE, BYTES_PER_LINE, MAZE_STRIDE, 50);
+    t1 = timer_clocks();
+    fprintf(f, "copie latch, par octet copie             : %ld\n", bench_us(t1 - t0, 5L * MAZE_STRIDE * 50));
+
+    spr.px = bench_opaque;
+    t0 = timer_clocks();
+    for (r = 0; r < 100; r++) blit_sprite(PAGE0_OFS, BYTES_PER_LINE, 20 + (int)(r & 3), 50, &spr, &clip, NO);
+    t1 = timer_clocks();
+    fprintf(f, "sprite 16x16 opaque, transparence testee : %ld par sprite\n", bench_us(t1 - t0, 100L));
+
+    t0 = timer_clocks();
+    for (r = 0; r < 100; r++) blit_sprite(PAGE0_OFS, BYTES_PER_LINE, 20 + (int)(r & 3), 50, &spr, &clip, YES);
+    t1 = timer_clocks();
+    fprintf(f, "sprite 16x16, mode opaque                : %ld par sprite\n", bench_us(t1 - t0, 100L));
+
+    spr.px = bench_clear;
+    t0 = timer_clocks();
+    for (r = 0; r < 100; r++) blit_sprite(PAGE0_OFS, BYTES_PER_LINE, 20 + (int)(r & 3), 50, &spr, &clip, NO);
+    t1 = timer_clocks();
+    fprintf(f, "sprite 16x16 transparent (aucune ecriture): %ld par sprite\n", bench_us(t1 - t0, 100L));
+
+    fclose(f);
+    vga_close();
+    timer_close();
 }

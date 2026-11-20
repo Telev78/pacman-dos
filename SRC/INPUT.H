@@ -10,6 +10,7 @@
 #define SC_P      0x19
 #define SC_T      0x14
 #define SC_G      0x22
+#define SC_I      0x17
 #define SC_ENTER  0x1C
 #define SC_SPACE  0x39
 #define SC_UP     0x48    /* fleches : prefixe E0 ; meme code sur le pave numerique sans E0 */
