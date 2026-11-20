@@ -165,13 +165,47 @@ static void check_anomalies(const PlayerState* p)
     prev_valid = YES;
 }
 
+/* son de fond (comme SoundDirector.cs) : yeux > fantomes bleus > sirene (selon les gommes restantes) */
+static u8 siren_index(u8 level, u16 dots_left)
+{
+    u16 offset;
+    if (level == 1) offset = 0;
+    else if (level == 2) offset = 10;
+    else if (level <= 5) offset = 20;
+    else if (level <= 20) offset = 30;
+    else offset = 40;
+
+    if (dots_left <= 104 + offset) return 4;
+    if (dots_left <= 124 + offset) return 3;
+    if (dots_left <= 144 + offset) return 2;
+    if (dots_left <= 164 + offset) return 1;
+    return 0;
+}
+
+static void update_background(const PlayerState* p)
+{
+    u8 g;
+    bool8 eyes = NO, fright = NO;
+
+    for (g = 0; g < GHOST_COUNT; g++) {
+        if (world.ghost[g]->phase == GP_EATEN) eyes = YES;
+        if (world.ghost[g]->frightened) fright = YES;
+    }
+    if (eyes)        sound_set_loop(LOOP_EYES);
+    else if (fright) sound_set_loop(LOOP_FRIGHT);
+    else             sound_set_loop((u8)(LOOP_SIREN1 + siren_index(p->level, p->maze.dots_left)));
+}
+
 static int play_update(void)
 {
     PlayerState* p = game_player();
     u8 events, i;
 
     if (key_pressed_edge(SC_ESC)) return SC_TITLE;
-    if (key_pressed_edge(SC_P)) paused = (bool8)!paused;
+    if (key_pressed_edge(SC_P)) {
+        paused = (bool8)!paused;
+        if (paused) sound_set_loop(LOOP_NONE);           /* silence pendant la pause ; le fond reprend au tick suivant */
+    }
     if (key_pressed_edge(SC_T)) show_targets = (bool8)!show_targets;
     if (paused) return SC_STAY;
 
@@ -184,6 +218,7 @@ static int play_update(void)
     case PH_RUN:
         events = world.update(&p->maze, input_dir(), p->level);
         check_anomalies(p);
+        if (!world.frozen()) update_background(p);
         p->fruit_flags = world.fruit.flags;
         if (events & (EV_DOT | EV_POWER)) {
             for (i = 0; i < 3; i++) p->ghost_dot_counter[i] = world.house.counter(i);

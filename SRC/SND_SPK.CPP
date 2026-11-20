@@ -1,114 +1,146 @@
 /* SND_SPK.CPP - pilote PC Speaker (timer 2, port 61h), une seule voix.
  *
- * Les notes sont des tables {frequence Hz, duree en ticks TIMER_HZ}.
- * Les tables ci-dessous sont des PLACEHOLDERS (sons provisoires) a remplacer
- * par de vraies sequences. freq = 0 : silence. duree = 0 : fin de sequence.
+ * Les sequences (SPKDATA.H, generees a partir des WAV du projet .NET) sont des listes de notes
+ * {f0, f1, ticks} : glissando lineaire de f0 a f1 Hz sur `ticks` ticks du timer (TIMER_HZ = 120).
+ * Il y a deux lecteurs : l'effet ponctuel (prioritaire) et la boucle de fond. La boucle continue
+ * d'avancer sous un effet, pour rester en phase quand elle redevient audible.
  */
 #include <dos.h>
 #include <conio.h>
 #include "sound.h"
 #include "config.h"
 
-struct Note { u16 freq; u8 ticks; };
+struct Note { u16 f0, f1; u8 ticks; };
 
-static const Note seq_intro[]  = { {262,12},{330,12},{392,12},{523,24},{0,6},{392,12},{523,36},{0,0} };
-static const Note seq_waka1[]  = { {440,3},{330,3},{0,0} };
-static const Note seq_waka2[]  = { {330,3},{440,3},{0,0} };
-static const Note seq_fruit[]  = { {660,4},{880,4},{1100,6},{0,0} };
-static const Note seq_ghost[]  = { {300,3},{450,3},{600,3},{900,3},{1200,4},{0,0} };
-static const Note seq_death[]  = { {900,5},{800,5},{700,5},{600,5},{500,5},{400,5},{300,6},{200,8},{0,0} };
-static const Note seq_life[]   = { {523,5},{659,5},{784,5},{1047,12},{0,0} };
+#include "spkdata.h"
 
 static const Note* const sfx_table[SFX_COUNT] = {
     0, seq_intro, seq_waka1, seq_waka2, seq_fruit, seq_ghost, seq_death, seq_life, 0
 };
-
-/* Boucles : une note courte repetee ; freq de base + variation par le tick */
-struct LoopDef { u16 base; s16 step; u8 period; };
-static const LoopDef loop_table[LOOP_COUNT] = {
-    {0,0,0},
-    {200, 8, 40}, {220, 8, 36}, {240, 8, 32}, {260, 8, 28}, {280, 8, 24},   /* sirenes */
-    {500, 20, 6},                                                            /* frightened */
-    {800, -30, 8}                                                            /* yeux */
+static const Note* const loop_table[LOOP_COUNT] = {
+    0, loop_siren0, loop_siren1, loop_siren2, loop_siren3, loop_siren4, loop_fright, loop_eyes
 };
 
-static const Note* cur_seq = 0;
-static u8  cur_ticks = 0;
-static u8  cur_loop = LOOP_NONE;
-static u16 loop_phase = 0;
-static u8  tog = 0;
+struct Player {
+    const Note* start;      /* debut de la sequence (0 = inactif) */
+    const Note* cur;
+    u8   pos;               /* ticks ecoules dans la note courante */
+    bool8 repeat;
+};
+
+static Player sfx  = { 0, 0, 0, NO };
+static Player bg   = { 0, 0, 0, NO };
+static u8     cur_loop = LOOP_NONE;
+static u16    last_freq = 0xFFFF;
 
 static void speaker_off(void)
 {
     outportb(0x61, inportb(0x61) & 0xFC);
 }
 
+static bool8 spk_on = NO;
+
+/* Changement de frequence SANS renvoyer la commande 0xB6 : elle remet le compteur a zero et chaque
+   glissando produirait un claquement a chaque tick. En mode 3, un nouveau diviseur ecrit seul
+   prend effet a la fin de la demi-periode en cours. La commande n'est envoyee qu'au debut d'une note
+   (le haut-parleur etait coupe). */
 static void speaker_freq(u16 hz)
 {
     u16 div;
-    if (hz == 0) { speaker_off(); return; }
+    if (hz == last_freq) return;
+    last_freq = hz;
+    if (hz == 0) { speaker_off(); spk_on = NO; return; }
     div = (u16)(1193182UL / hz);
-    outportb(0x43, 0xB6);                 /* canal 2, mode 3 */
+    if (!spk_on) outportb(0x43, 0xB6);    /* canal 2, mode 3 */
     outportb(0x42, div & 0xFF);
     outportb(0x42, div >> 8);
-    outportb(0x61, inportb(0x61) | 3);
+    if (!spk_on) {
+        outportb(0x61, inportb(0x61) | 3);
+        spk_on = YES;
+    }
+}
+
+static void player_start(Player* p, const Note* seq, bool8 repeat)
+{
+    p->start = seq;
+    p->cur = seq;
+    p->pos = 0;
+    p->repeat = repeat;
+    if (seq && seq->ticks == 0) p->start = 0;
+}
+
+/* frequence de la note courante (interpolation lineaire) */
+static u16 player_freq(const Player* p)
+{
+    const Note* n = p->cur;
+    if (n->f0 == 0 || n->f0 == n->f1) return n->f0;
+    return (u16)((long)n->f0 + ((long)n->f1 - (long)n->f0) * (long)p->pos / (long)n->ticks);
+}
+
+/* avance d'un tick ; retourne NO quand une sequence sans repetition se termine */
+static bool8 player_advance(Player* p)
+{
+    p->pos++;
+    if (p->pos >= p->cur->ticks) {
+        p->cur++;
+        p->pos = 0;
+        if (p->cur->ticks == 0) {
+            if (!p->repeat) { p->start = 0; return NO; }
+            p->cur = p->start;
+        }
+    }
+    return YES;
+}
+
+static void output(void)
+{
+    if (sfx.start)      speaker_freq(player_freq(&sfx));
+    else if (bg.start)  speaker_freq(player_freq(&bg));
+    else                speaker_freq(0);
 }
 
 static int  spk_detect(void) { return 1; }
-static int  spk_init(void)   { speaker_off(); return 0; }
+static int  spk_init(void)   { speaker_off(); spk_on = NO; last_freq = 0xFFFF; return 0; }
 static void spk_shutdown(void) { speaker_off(); }
 
-static void spk_play(u8 sfx)
+static void spk_play(u8 id)
 {
-    if (sfx == SFX_NONE || sfx >= SFX_COUNT || !sfx_table[sfx]) return;
-    cur_seq = sfx_table[sfx];
-    cur_ticks = cur_seq->ticks;
-    speaker_freq(cur_seq->freq);
+    if (id == SFX_NONE || id >= SFX_COUNT || !sfx_table[id]) return;
+    disable();
+    player_start(&sfx, sfx_table[id], NO);
+    output();
+    enable();
 }
 
 static void spk_loop(u8 loop)
 {
     if (loop >= LOOP_COUNT) loop = LOOP_NONE;
+    if (loop == cur_loop) return;               /* deja en cours : ne pas relancer */
+    disable();
     cur_loop = loop;
-    loop_phase = 0;
-    if (!cur_seq && loop == LOOP_NONE) speaker_off();
+    player_start(&bg, loop_table[loop], YES);
+    output();
+    enable();
 }
 
 static void spk_stop(void)
 {
-    cur_seq = 0;
+    disable();
+    sfx.start = 0;
+    bg.start = 0;
     cur_loop = LOOP_NONE;
-    speaker_off();
+    output();
+    enable();
 }
 
 static void spk_tick(void)
 {
-    const LoopDef* l;
-
-    if (cur_seq) {                        /* un effet a priorite sur la boucle */
-        if (cur_ticks > 0) cur_ticks--;
-        if (cur_ticks == 0) {
-            cur_seq++;
-            if (cur_seq->ticks == 0) {
-                cur_seq = 0;
-                if (cur_loop == LOOP_NONE) speaker_off();
-            } else {
-                cur_ticks = cur_seq->ticks;
-                speaker_freq(cur_seq->freq);
-            }
-        }
-        return;
-    }
-    if (cur_loop != LOOP_NONE) {
-        l = &loop_table[cur_loop];
-        loop_phase++;
-        if (loop_phase >= l->period) loop_phase = 0;
-        tog = (u8)(loop_phase == 0);
-        speaker_freq((u16)(l->base + (int)l->step * (int)loop_phase));
-    }
+    if (sfx.start) player_advance(&sfx);
+    if (bg.start)  player_advance(&bg);
+    output();
 }
 
-bool8 snd_speaker_busy(void) { return cur_seq ? YES : NO; }
+bool8 snd_speaker_busy(void) { return sfx.start ? YES : NO; }
 
 const SoundDriver snd_speaker = {
     "speaker", spk_detect, spk_init, spk_shutdown,
