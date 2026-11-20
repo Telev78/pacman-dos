@@ -3,6 +3,7 @@
 #include <string.h>
 #include <alloc.h>
 #include "assets.h"
+#include "paths.h"
 
 int sheet_load(const char* path, Sheet* s, u8 cw, u8 ch)
 {
@@ -11,7 +12,7 @@ int sheet_load(const char* path, Sheet* s, u8 cw, u8 ch)
     u16 w, h, y;
 
     s->px = 0;
-    f = fopen(path, "rb");
+    f = fopen(app_path(path), "rb");
     if (!f) return 1;
     if (fread(magic, 1, 2, f) != 2 || magic[0] != 'P' || magic[1] != 'M') { fclose(f); return 2; }
     if (fread(&w, 2, 1, f) != 1 || fread(&h, 2, 1, f) != 1) { fclose(f); return 2; }
@@ -50,7 +51,7 @@ void sheet_cell(const Sheet* s, u16 index, Sprite* out)
 
 int palette_load(const char* path, u8 far* out768)
 {
-    FILE* f = fopen(path, "rb");
+    FILE* f = fopen(app_path(path), "rb");
     u16 i;
     int c;
     if (!f) return 1;

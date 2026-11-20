@@ -16,8 +16,8 @@
 #define BLINK_FRAME     697
 
 static const u16 reveal[4] = { 58, 178, 298, 418 };
-static const char* const names[4]     = { "OIKAKE----", "MACHIBUSE--", "KIMAGURE--", "OTOBOKE---" };
-static const char* const nicknames[4] = { "\"AKABEI\"", "\"PINKY\"", "\"AOSUKE\"", "\"GUZUTA\"" };
+static const char* const names[4]     = { "-SHADOW", "-SPEEDY", "-BASHFUL", "-POKEY" };
+static const char* const nicknames[4] = { "\"BLINKY\"", "\"PINKY\"", "\"INKY\"", "\"CLYDE\"" };
 static const u8 gcol[4] = { COL_RED, COL_PINK, COL_CYAN, COL_ORANGE };
 
 /* case (colonne, ligne) de la grille arcade -> pixels ecran */
@@ -151,9 +151,9 @@ bool8 attract_update(void)
     if (frame == TITLE_FRAME) render_bg_text(PX(7), PY(5), "CHARACTER / NICKNAME", COL_WHITE);
     for (i = 0; i < 4; i++) {
         if (frame == reveal[i] + NAME_DELAY)
-            render_bg_text(PX(8), PY(7 + 3 * i), names[i], gcol[i]);
+            render_bg_text(PX(7), PY(7 + 3 * i), names[i], gcol[i]);
         if (frame == reveal[i] + NICK_DELAY)
-            render_bg_text(PX(8 + (int)strlen(names[i])), PY(7 + 3 * i), nicknames[i], gcol[i]);
+            render_bg_text(PX(18), PY(7 + 3 * i), nicknames[i], gcol[i]);
     }
     if (frame == LEGEND_FRAME) {
         render_bg_text(PX(12), PY(24), "10", COL_WHITE);

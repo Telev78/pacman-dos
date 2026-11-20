@@ -4,32 +4,27 @@
 #include <string.h>
 #include "maze.h"
 #include "config.h"
+#include "mazedata.h"          /* labyrinthe logique integre (genere par TOOLS\\EMBED.PY) */
 
 static u8 terrain[MAZE_H][MAZE_W];
 static u8 food0[MAZE_H][MAZE_W];       /* gommes de depart */
 static u8 gfx[MAZE_H][MAZE_W];         /* tuiles statiques (vide si pas de MAZE.MAP) */
 
-int maze_load(const char* txt_path, const char* map_path)
+int maze_load(void)
 {
-    FILE* f;
-    char line[256];
     int x, y, len;
     char ch;
-    char* p;
-    char* e;
-    unsigned long v;
+    const char* line;
 
     memset(terrain, 0, sizeof(terrain));
     memset(food0, 0, sizeof(food0));
     memset(gfx, 0, sizeof(gfx));
 
-    f = fopen(txt_path, "r");
-    if (!f) return 1;
     for (y = 0; y < MAZE_H; y++) {
-        if (!fgets(line, sizeof(line), f)) { fclose(f); return 2; }
+        line = maze_rows[y];
         len = strlen(line);
         for (x = 0; x < MAZE_W; x++) {
-            ch = (x < len && line[x] != '\r' && line[x] != '\n') ? line[x] : ' ';
+            ch = (x < len) ? line[x] : ' ';
             switch (ch) {
                 case '#': terrain[y][x] = T_WALL; break;
                 case '-': terrain[y][x] = T_DOOR; break;
@@ -39,26 +34,10 @@ int maze_load(const char* txt_path, const char* map_path)
                 case 'o': food0[y][x] = FOOD_POWER; break;
                 case 'u': terrain[y][x] = T_NOUP; break;
                 case ' ': break;
-                default:  fclose(f); return 3;       /* caractere inconnu */
+                default:  return 3;                  /* caractere inconnu */
             }
         }
     }
-    fclose(f);
-
-    if (!map_path) return 0;
-    f = fopen(map_path, "r");
-    if (!f) return 4;
-    for (y = 0; y < MAZE_H; y++) {
-        if (!fgets(line, sizeof(line), f)) { fclose(f); return 5; }
-        p = line;
-        for (x = 0; x < MAZE_W; x++) {
-            v = strtoul(p, &e, 16);
-            if (e == p) { fclose(f); return 6; }
-            gfx[y][x] = (u8)v;
-            p = e;
-        }
-    }
-    fclose(f);
     return 0;
 }
 

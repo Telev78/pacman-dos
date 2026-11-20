@@ -11,6 +11,7 @@
 #include "timer.h"
 #include "input.h"
 #include "sound.h"
+#include "paths.h"
 
 static u8 pal[768];
 static u8 ball[256];        /* sprite 16x16 genere : disque avec coins transparents */
@@ -176,7 +177,7 @@ void run_bench(void)
     clip.x0 = 0; clip.y0 = 0; clip.x1 = MAZE_PX_W; clip.y1 = MAZE_PX_H;
     draw_cache();
 
-    f = fopen("BENCH.TXT", "w");
+    f = fopen(app_path("BENCH.TXT"), "w");
     if (!f) { vga_close(); timer_close(); return; }
     fprintf(f, "Micro-benchmark (unites : dixiemes de microseconde par operation = 1/10 us)\n");
 

@@ -177,7 +177,7 @@ int intermission_update(void)
     if (id < 1 || id > 3) return 0;
     if (key_pressed_edge(SC_ESC) || key_pressed_edge(SC_SPACE)) return 0;
     t++;
-    if (t == sound_frame()) sound_play(SFX_INTERMISSION);
+    if (t >= sound_frame() && !sound_busy()) sound_play(SFX_INTERMISSION);   /* la musique boucle jusqu'a la fin de la scene */
     return t < total_frames();
 }
 

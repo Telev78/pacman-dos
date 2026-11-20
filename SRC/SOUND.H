@@ -45,7 +45,7 @@ struct SoundDriver {
 extern const SoundDriver snd_null;
 extern const SoundDriver snd_speaker;
 extern const SoundDriver snd_adlib;       /* SND_ADL.CPP : OPL2, ports 388h/389h (AdLib et Sound Blaster) */
-/* extern const SoundDriver snd_sblaster;  -> SND_SB.CPP  (DSP/DMA, variable BLASTER) */
+extern const SoundDriver snd_sblaster;    /* SND_SB.CPP : DSP/DMA, variable BLASTER, sons *.RAW */
 
 int  sound_init(const char* preferred);   /* "auto", "speaker", "adlib", "sb", "none" */
 void sound_shutdown(void);

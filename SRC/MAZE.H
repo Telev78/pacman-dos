@@ -31,7 +31,7 @@ struct MazeState {          /* propre a chaque joueur (2 joueurs) */
     u16 dots_total;
 };
 
-int   maze_load(const char* txt_path, const char* map_path);   /* 0 = ok ; map_path peut etre 0 */
+int   maze_load(void);                  /* labyrinthe integre dans le code (MAZEDATA.H) ; 0 = ok */
 void  maze_state_reset(MazeState* m);          /* toutes les gommes presentes */
 u8    maze_terrain(int tx, int ty);            /* T_* ; hors grille horizontale = tunnel */
 bool8 maze_is_wall(int tx, int ty);

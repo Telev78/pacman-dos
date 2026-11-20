@@ -12,6 +12,7 @@
 #include "sound.h"
 #include "timer.h"
 #include "intermis.h"
+#include "paths.h"
 #include "attract.h"
 #include "vga_modx.h"
 
@@ -251,7 +252,7 @@ static u8   prev_phase[GHOST_COUNT];
 
 static void log_anomaly(const char* what, u8 g, const PlayerState* p)
 {
-    FILE* f = fopen("GHOSTLOG.TXT", "a");
+    FILE* f = fopen(app_path("GHOSTLOG.TXT"), "a");
     if (!f) return;
     fprintf(f, "%s : niveau %u tick %u fantome %u phase %u->%u mode %u effraye %u pos (%d,%d)->(%d,%d) "
                "pac (%d,%d) dir %u vague %u gommes %u\n",
@@ -632,11 +633,19 @@ static const u8 inter_test_level[4] = { 0, 2, 5, 9 };   /* niveaux termines corr
 
 static void inter_enter(void)
 {
+    PlayerState* p = game_player();
     virt60_on();                                         /* 60 images/s comme le .NET */
     intermission_start(scene_intermission_id, scene_intermission_level);
 #ifdef DEBUG
     inter_label[0] = inter_label[1] = NO;
+    if (inter_test) { render_panel(PAGE0_OFS); render_panel(PAGE1_OFS); }   /* test lance depuis le titre : panneau du jeu */
 #endif
+    /* Le panneau (high score, scores, numero de niveau) est redessine a l'identique sur les DEUX pages : sinon la
+       derniere image de la scene de jeu (niveau deja incremente) ne touchait qu'une page, et l'autre gardait l'ancien
+       numero : les deux alternaient a chaque image (2 / 3 clignotant) pendant toute l'intermission. */
+    hud_invalidate();
+    draw_hud(PAGE0_OFS, p, 0, NO);
+    draw_hud(PAGE1_OFS, p, 1, NO);
 }
 static int inter_update(void)
 {
@@ -678,6 +687,7 @@ static void inter_leave(void) { sound_stop_all(); }
 static int inter_test_start(void)
 {
     inter_test = YES;
+    game_new(1);                                         /* etat de partie valide (depuis le titre ou l'ecran d'accueil) */
     scene_intermission_id = 1;
     scene_intermission_level = inter_test_level[1];
     return SC_INTERMISSION;

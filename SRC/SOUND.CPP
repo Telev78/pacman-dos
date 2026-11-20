@@ -19,6 +19,7 @@ const SoundDriver snd_null = {
 
 /* Table des pilotes, du plus riche au plus simple (ordre de l'auto-detection). */
 static const SoundDriver* drivers[] = {
+    &snd_sblaster,
     &snd_adlib,
     &snd_speaker,
     &snd_null
@@ -59,9 +60,11 @@ const char* sound_driver_name(void) { return cur->name; }
 
 extern bool8 snd_speaker_busy(void);
 extern bool8 snd_adlib_busy(void);
+extern bool8 snd_sblaster_busy(void);
 bool8 sound_busy(void)
 {
     if (cur == &snd_speaker) return snd_speaker_busy();
     if (cur == &snd_adlib) return snd_adlib_busy();
+    if (cur == &snd_sblaster) return snd_sblaster_busy();
     return NO;
 }

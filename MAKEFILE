@@ -33,32 +33,35 @@ CFLAGS = -ml -2 -O2 -G -Z -d -N- $(INCLUDES)
 TARGET = $(BUILD_DIR)\$(EXE)
 
 # Fichiers objets générés dans le dossier build
-BUILD_OBJS = $(OBJ_DIR)\MAIN.obj \
- 			$(OBJ_DIR)\VGA_MODX.obj \
-			$(OBJ_DIR)\BLIT.obj \
-			$(OBJ_DIR)\TIMER.obj \
-			$(OBJ_DIR)\INPUT.obj  \
-			$(OBJ_DIR)\ASSETS.obj \
-			$(OBJ_DIR)\RENDER.obj \
-			$(OBJ_DIR)\MAZE.obj \
+BUILD_OBJS = $(OBJ_DIR)\MAIN.OBJ \
+ 			$(OBJ_DIR)\VGA_MODX.OBJ \
+			$(OBJ_DIR)\BLIT.OBJ \
+			$(OBJ_DIR)\TIMER.OBJ \
+			$(OBJ_DIR)\INPUT.OBJ  \
+			$(OBJ_DIR)\ASSETS.OBJ \
+			$(OBJ_DIR)\RENDER.OBJ \
+			$(OBJ_DIR)\MAZE.OBJ \
 			$(OBJ_DIR)\PACMAN.OBJ \
 			$(OBJ_DIR)\GHOST.OBJ \
 			$(OBJ_DIR)\GHOSTHSE.OBJ \
 			$(OBJ_DIR)\WAVES.OBJ \
 			$(OBJ_DIR)\WORLD.OBJ \
-			$(OBJ_DIR)\LEVELS.obj \
-			$(OBJ_DIR)\GAME.obj \
-			$(OBJ_DIR)\SCENES.obj \
-			$(OBJ_DIR)\INTERMIS.obj \
-			$(OBJ_DIR)\SOUND.obj \
-			$(OBJ_DIR)\SND_SPK.obj \
-			$(OBJ_DIR)\DIRTY.obj \
-			$(OBJ_DIR)\DBGFX.obj \
-			$(OBJ_DIR)\NETRAND.obj \
-			$(OBJ_DIR)\FRUIT.obj \
-			$(OBJ_DIR)\ATTRACT.obj \
-			$(OBJ_DIR)\SND_ADL.obj \
-			$(OBJ_DIR)\TEST_X.obj 
+			$(OBJ_DIR)\LEVELS.OBJ \
+			$(OBJ_DIR)\GAME.OBJ \
+			$(OBJ_DIR)\SCENES.OBJ \
+			$(OBJ_DIR)\INTERMIS.OBJ \
+			$(OBJ_DIR)\SOUND.OBJ \
+			$(OBJ_DIR)\SND_SPK.OBJ \
+			$(OBJ_DIR)\DIRTY.OBJ \
+			$(OBJ_DIR)\DBGFX.OBJ \
+			$(OBJ_DIR)\NETRAND.OBJ \
+			$(OBJ_DIR)\FRUIT.OBJ \
+			$(OBJ_DIR)\ATTRACT.OBJ \
+			$(OBJ_DIR)\SND_ADL.OBJ \
+			$(OBJ_DIR)\SB_TEST.OBJ \
+			$(OBJ_DIR)\SND_SB.OBJ \
+			$(OBJ_DIR)\PATHS.OBJ \
+			$(OBJ_DIR)\TEST_X.OBJ 
 
 # 1. RÈGLE DE LIAISON FINALE
 $(TARGET): $(BUILD_OBJS)

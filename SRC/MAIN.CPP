@@ -1,9 +1,10 @@
 /* MAIN.CPP - boucle principale
  *
- * Usage : PACMAN [/T] [/D] [/S:adlib|speaker|none]
+ * Usage : PACMAN [/T] [/D] [/S:sb|adlib|speaker|none]
  *   /T  test Mode X (phase 1), aucun asset requis
  *   /D  graphismes de debug (aussi utilises automatiquement si les assets manquent)
  *   /S: choix du pilote audio (par defaut auto)
+ *   /SB[:FICHIER.RAW]  test de la Sound Blaster (DSP, IRQ, DMA) puis sortie
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -13,6 +14,8 @@
 #include "timer.h"
 #include "input.h"
 #include "sound.h"
+#include "sb_test.h"
+#include "paths.h"
 #include "render.h"
 #include "dbgfx.h"
 #include "dirty.h"
@@ -41,7 +44,7 @@ static void prof_dump(void)
     FILE* f;
     u32 n = tt_n ? tt_n : 1;
     if (tt_n == 0) return;
-    f = fopen("PROF.TXT", "w");
+    f = fopen(app_path("PROF.TXT"), "w");
     if (!f) return;
     fprintf(f, "images de jeu : %lu, depassant un vsync : %lu, plus longue : %ld.%ld ms\n", tt_n, tt_ovr,
             pf_t10(tt_max) / 10, pf_t10(tt_max) % 10);
@@ -90,8 +93,13 @@ int main(int argc, char** argv)
     int cur;
     long vs, fps;
 
+    paths_init(argv[0]);                         /* tous les fichiers sont cherches a cote de l'executable */
     for (i = 1; i < argc; i++) {
         if (argv[i][0] == '/' || argv[i][0] == '-') {
+            if ((argv[i][1] == 'S' || argv[i][1] == 's') && (argv[i][2] == 'B' || argv[i][2] == 'b')) {
+                run_sb_test(argv[i][3] == ':' ? argv[i] + 4 : (const char*)0);
+                return 0;
+            }
             if (argv[i][1] == 'B' || argv[i][1] == 'b') { run_bench(); printf("BENCH.TXT ecrit.\n"); return 0; }
             if (argv[i][1] == 'T' || argv[i][1] == 't') test = YES;
             else if (argv[i][1] == 'D' || argv[i][1] == 'd') use_dbg = YES;
@@ -118,9 +126,9 @@ int main(int argc, char** argv)
     render_debug = use_dbg;
     if (use_dbg) dbg_init();
 
-    err = maze_load("ASSETS\\MAZE.TXT", (const char*)0);
+    err = maze_load();
     if (err != 0) {
-        printf("Erreur %d de lecture de ASSETS\\MAZE.TXT\n", err);
+        printf("Labyrinthe integre invalide (erreur %d)\n", err);
         render_free_assets();
         return 1;
     }

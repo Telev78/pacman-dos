@@ -1,8 +1,12 @@
 /* RENDER.CPP */
 #include <stdio.h>
 #include <string.h>
+#include <alloc.h>
 #include "config.h"
 #include "render.h"
+#include "paths.h"
+#include "paldata.h"          /* palette integree (genere par TOOLS\\EMBED.PY) */
+#include "mazegfx.h"          /* decor du labyrinthe integre (RLE) */
 #include "vga_modx.h"
 #include "dirty.h"
 #include "dbgfx.h"
@@ -30,27 +34,41 @@ static int try_sheet(const char* name, Sheet* s, u8 cw, u8 ch)
     return 0;
 }
 
+/* decor du labyrinthe : integre au programme (MAZEGFX.H, RLE), decompresse dans une planche d'une cellule */
+static int maze_sheet_build(Sheet* s)
+{
+    u8 far* d;
+    u16 i, n;
+    u8 v;
+    s->px = (u8 far*)farmalloc((unsigned long)MAZE_PX_W * MAZE_PX_H);
+    if (!s->px) return 1;
+    d = s->px;
+    for (i = 0; i < MAZE_RLE_BYTES; i += 2) {
+        n = maze_rle[i]; v = maze_rle[i + 1];
+        while (n--) *d++ = v;
+    }
+    s->w = MAZE_PX_W; s->h = MAZE_PX_H; s->cw = MAZE_PX_W; s->ch = MAZE_PX_H;
+    return 0;
+}
+
 int render_load_assets(void)
 {
     render_error[0] = 0;
     memset(&assets, 0, sizeof(assets));
-    if (palette_load("ASSETS\\PALETTE.PAL", assets.palette)) {
-        strcpy(render_error, "ASSETS\\PALETTE.PAL");
-        return 1;
-    }
-    if (try_sheet("ASSETS\\MAZE.DAT",   &assets.maze,   0,  0))  return 1;
+    memcpy(assets.palette, builtin_palette, 768);                /* palette integree (PALDATA.H) */
+    if (maze_sheet_build(&assets.maze)) { strcpy(render_error, "memoire (decor du labyrinthe)"); return 1; }
     if (assets.maze.w != MAZE_PX_W || assets.maze.h != MAZE_PX_H) {
-        strcpy(render_error, "ASSETS\\MAZE.DAT (taille)");
+        strcpy(render_error, "MAZE.DAT (taille)");
         return 1;
     }
-    if (try_sheet("ASSETS\\TILES.DAT",  &assets.tiles,  8,  8))  return 1;
-    if (try_sheet("ASSETS\\PACMAN.DAT", &assets.pacman, 16, 16)) return 1;
-    if (try_sheet("ASSETS\\GHOSTS.DAT", &assets.ghosts, 16, 16)) return 1;
-    if (try_sheet("ASSETS\\BONUS.DAT",  &assets.bonus,  16, 16)) return 1;
-    if (try_sheet("ASSETS\\FONT.DAT",   &assets.font,   8,  8))  return 1;
-    if (try_sheet("ASSETS\\LIFE.DAT",   &assets.life,   16, 16)) return 1;
-    sheet_load("ASSETS\\INTER.DAT", &assets.inter, 16, 16);      /* optionnel : intermissions sans leurs sprites propres */
-    sheet_load("ASSETS\\LOGO.DAT", &assets.logo, 0, 0);       /* optionnel : sans logo, le panneau reste vide en haut */
+    if (try_sheet("TILES.DAT",  &assets.tiles,  8,  8))  return 1;
+    if (try_sheet("PACMAN.DAT", &assets.pacman, 16, 16)) return 1;
+    if (try_sheet("GHOSTS.DAT", &assets.ghosts, 16, 16)) return 1;
+    if (try_sheet("BONUS.DAT",  &assets.bonus,  16, 16)) return 1;
+    if (try_sheet("FONT.DAT",   &assets.font,   8,  8))  return 1;
+    if (try_sheet("LIFE.DAT",   &assets.life,   16, 16)) return 1;
+    sheet_load("INTER.DAT", &assets.inter, 16, 16);      /* optionnel : intermissions sans leurs sprites propres */
+    sheet_load("LOGO.DAT", &assets.logo, 0, 0);       /* optionnel : sans logo, le panneau reste vide en haut */
     return 0;
 }
 
@@ -481,7 +499,7 @@ void render_title_screen(u16 page)
     int ok = 0;
 
     vga_fill_rect(page, BYTES_PER_LINE, 0, 0, SCREEN_W, SCREEN_H, COL_BLACK2);
-    f = render_debug ? 0 : fopen("ASSETS\\TITLE.DAT", "rb");
+    f = render_debug ? 0 : fopen(app_path("TITLE.DAT"), "rb");
     if (f) {
         if (fread(magic, 1, 2, f) == 2 && magic[0] == 'P' && magic[1] == 'M' &&
             fread(&w, 2, 1, f) == 1 && fread(&h, 2, 1, f) == 1 && w == SCREEN_W && h == SCREEN_H) ok = 1;

@@ -1,4 +1,5 @@
 /* GAME.CPP */
+#include "paths.h"
 #include <stdio.h>
 #include <string.h>
 #include "game.h"
@@ -67,7 +68,7 @@ bool8 game_over(void)
 
 void hiscore_load(void)
 {
-    FILE* f = fopen("HISCORE.DAT", "rb");
+    FILE* f = fopen(app_path("HISCORE.DAT"), "rb");
     if (!f) return;
     fread(&game.hiscore, sizeof(u32), 1, f);
     fclose(f);
@@ -75,7 +76,7 @@ void hiscore_load(void)
 
 void hiscore_save(void)
 {
-    FILE* f = fopen("HISCORE.DAT", "wb");
+    FILE* f = fopen(app_path("HISCORE.DAT"), "wb");
     if (!f) return;
     fwrite(&game.hiscore, sizeof(u32), 1, f);
     fclose(f);
