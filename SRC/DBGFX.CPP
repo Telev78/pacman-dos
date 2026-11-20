@@ -213,7 +213,7 @@ void dbg_panel(u16 page)
     dbg_text(page, 232, 58, TXT_HIGH_SCORE, COL_RED, COL_PANEL);
     dbg_text(page, 232, 92, TXT_1UP, COL_WHITE, COL_PANEL);
     dbg_text(page, 232, 130, TXT_LEVEL, COL_WHITE, COL_PANEL);
-    dbg_text(page, 232, 8, TXT_GAME_TITLE, COL_YELLOW, COL_PANEL);
+    dbg_text(page, 232, 8, TXT_GAME_TITLE_SHORT, COL_YELLOW, COL_PANEL);
     dbg_text(page, 232, 20, TXT_DBG_MODE, COL_GREY, COL_PANEL);
 }
 

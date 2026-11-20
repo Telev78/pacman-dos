@@ -168,7 +168,7 @@ bool8 attract_update(void)
         render_bg_text(PX(12), PY(26), TXT_POINTS_50, COL_WHITE);
         render_bg_text(PX(15), PY(26), TXT_PTS, COL_WHITE);
     }
-    if (frame == LOGO_FRAME) render_bg_text(PX(8), PY(31), TXT_GAME_TITLE, COL_PINK);
+    if (frame == LOGO_FRAME) render_bg_text(PX(5), PY(31), TXT_GAME_TITLE, COL_PINK);
 
     if (frame == CHASE_FRAME) chase_start();
     if (chase_on) {

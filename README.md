@@ -1,9 +1,11 @@
 # PAC-MAN DOS
 
+🇫🇷 Français · [🇬🇧 English](README.en.md)
+
 Un clone de Pac-Man pour **MS-DOS**, écrit en C++ pour **Borland C++ 3.1** (modèle Large, 286).
 Affichage VGA **Mode X 360×270** (pixels carrés, double page, sans scintillement), son **Sound Blaster**, **AdLib** ou **haut-parleur PC**.
 
-Les règles de jeu suivent [le dossier Pac-Man](https://pacman.holenet.info/) : comportement des fantômes, vagues, maison, fruits, niveaux, intermissions et démo y sont reproduits d’après le Dossier Pac-Man.
+Les règles de jeu suivent [le dossier Pac-Man](https://pacman.holenet.info/) : comportement des fantômes, vagues, maison, fruits, niveaux, intermissions et démo y sont reproduits à l'identique.
 
 Testé sur **286 à 20 MHz** et **486 DX2/66** réels, ainsi que sous DOSBox-X et 86Box. L'ensemble tient sur **une disquette de 360 Ko**.
 

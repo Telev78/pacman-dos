@@ -221,6 +221,7 @@ static int font_cell(char c)
     if (c == '-') return 43;
     if (c == '"') return 44;
     if (c >= 1 && c <= 3) return 28 + c;        /* \x01 \x02 \x03 : le sigle "PTS" (3 cases) */
+	if (c == 4) return 28;                      /* \x04 : le symbole ┬® */
     return -1;                                  /* espace et caracteres absents de la police */
 }
 
@@ -535,6 +536,6 @@ void render_title_screen(u16 page)
         }
     }
     if (!ok) {
-        render_text(page, 140, 120, TXT_GAME_TITLE, COL_YELLOW);
+        render_text(page, 108, 120, TXT_GAME_TITLE, COL_YELLOW);
     }
 }

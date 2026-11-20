@@ -13,7 +13,8 @@
 
 /* ------------------------------------------------------------------ textes affiches a l'ecran */
 
-#define TXT_GAME_TITLE        "PAC-MAN DOS"
+#define TXT_GAME_TITLE        "PAC-MAN DOS \x04 2026"
+#define TXT_GAME_TITLE_SHORT  "PAC-MAN DOS"
 #define TXT_HIGH_SCORE        "HIGH SCORE"
 #define TXT_1UP               "1UP"
 #define TXT_2UP               "2UP"
