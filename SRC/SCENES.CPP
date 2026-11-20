@@ -1,6 +1,7 @@
 /* SCENES.CPP - scenes du jeu : ecran titre, attente, jeu, demo, intermissions, game over */
 #include <stdio.h>
 #include <string.h>
+#include "texts.h"
 #include "scenes.h"
 #include "config.h"
 #include "game.h"
@@ -119,7 +120,7 @@ static void title_enter(void)
         u16 page = pg ? PAGE1_OFS : PAGE0_OFS;
         render_panel_attract(page);
         render_lives(page, 0);                                   /* efface le bandeau du bas */
-        render_text(page, 16, HUD_Y + 4, "1-2 JOUEURS  ESC QUITTER", COL_WHITE);
+        render_text(page, 16, HUD_Y + 4, TXT_MENU_HINT, COL_WHITE);
         title_hud[pg] = NO;
     }
 }
@@ -264,10 +265,9 @@ static u8   prev_phase[GHOST_COUNT];
 /* (DEBUG) Ajoute une ligne a GHOSTLOG.TXT decrivant un deplacement anormal d'un fantome. */
 static void log_anomaly(const char* what, u8 g, const PlayerState* p)
 {
-    FILE* f = fopen(app_path("GHOSTLOG.TXT"), "a");
+    FILE* f = fopen(app_path(FILE_GHOSTLOG), "a");
     if (!f) return;
-    fprintf(f, "%s : niveau %u tick %u fantome %u phase %u->%u mode %u effraye %u pos (%d,%d)->(%d,%d) "
-               "pac (%d,%d) dir %u vague %u gommes %u\n",
+    fprintf(f, TXT_LOG_ANOMALY,
             what, (unsigned)p->level, (unsigned)world.ticks, (unsigned)g,
             (unsigned)prev_phase[g], (unsigned)world.ghost[g]->phase, (unsigned)world.ghost[g]->mode,
             (unsigned)world.ghost[g]->frightened, prev_px[g], prev_py[g],
@@ -289,11 +289,11 @@ static void check_anomalies(const PlayerState* p)
             dx = gh->px() - prev_px[g]; if (dx < 0) dx = -dx;
             dy = gh->py() - prev_py[g]; if (dy < 0) dy = -dy;
             if (dx < 100 && (dx > 3 || dy > 3) && !(prev_phase[g] == GP_EATEN && gh->phase == GP_EXITING))
-                log_anomaly("SAUT", g, p);
+                log_anomaly(TXT_LOG_JUMP, g, p);
         }
         if (gh->phase == GP_ACTIVE && gh->centered() && gh->tile_x() >= 0 && gh->tile_x() < MAZE_W &&
             maze_is_wall(gh->tile_x(), gh->tile_y()))
-            log_anomaly("MUR", g, p);
+            log_anomaly(TXT_LOG_WALL, g, p);
         prev_px[g] = gh->px();
         prev_py[g] = gh->py();
         prev_phase[g] = gh->phase;
@@ -481,8 +481,8 @@ static void draw_hud(u16 page, PlayerState* p, u8 pi, bool8 animate)
         /* 1UP a gauche, 2UP a droite (partie a 2 joueurs) ; le joueur dont c'est le tour clignote */
         show[0] = (bool8)(cur != 0 || blink);
         show[1] = (bool8)(game.nplayers == 2 && (cur != 1 || blink));
-        hud_field(page, pi, HF_1UP, 232, 92, show[0] ? "1UP" : "   ", COL_WHITE);
-        hud_field(page, pi, HF_2UP, 328, 92, show[1] ? "2UP" : "   ", COL_WHITE);
+        hud_field(page, pi, HF_1UP, 232, 92, show[0] ? TXT_1UP : "   ", COL_WHITE);
+        hud_field(page, pi, HF_2UP, 328, 92, show[1] ? TXT_2UP : "   ", COL_WHITE);
         sprintf(buf, "%07lu", game.p[0].score);
         hud_field(page, pi, HF_SC1, 232, 104, buf, COL_WHITE);
         if (game.nplayers == 2) {
@@ -551,7 +551,7 @@ static void play_draw(u16 page)
     }
 
     if (demo_mode)                                       /* demo : GAME  OVER sous les personnages, comme a l'arcade */
-        render_text(page, 72, MAZE_Y + 136, "GAME  OVER", COL_RED);
+        render_text(page, 72, MAZE_Y + 136, TXT_GAME_OVER, COL_RED);
 
     if (world.fruit.active)
         render_draw_fruit(page, level_def(p->level)->fruit, Fruit::CENTER_X + MAZE_X, Fruit::CENTER_Y + MAZE_Y);
@@ -577,7 +577,7 @@ static void play_draw(u16 page)
         static const u8 gcol[4] = { COL_RED, COL_PINK, COL_CYAN, COL_ORANGE };
         int ttx, tty;
         char mb[20];
-        const char* ms = world.waves.mode() == GM_SCATTER ? "SCATTER " : "CHASE ";
+        const char* ms = world.waves.mode() == GM_SCATTER ? TXT_DBG_SCATTER : TXT_DBG_CHASE;
         u8 n = 0;
         while (*ms) mb[n++] = *ms++;
         mb[n++] = (char)('0' + world.waves.index() % 10);
@@ -615,12 +615,12 @@ static void play_draw(u16 page)
 
     PROF_MARK(pt4);
     if (phase == PH_READY && !demo_mode) {
-        render_text(page, 88, MAZE_Y + 136, "READY!", COL_YELLOW);
+        render_text(page, 88, MAZE_Y + 136, TXT_READY, COL_YELLOW);
         if (ready_label && phase_timer > ticks_from_tenths(20))
-            render_text(page, 72, MAZE_Y + 88, game.cur == 0 ? "PLAYER ONE" : "PLAYER TWO", COL_CYAN);
+            render_text(page, 72, MAZE_Y + 88, game.cur == 0 ? TXT_PLAYER_ONE : TXT_PLAYER_TWO, COL_CYAN);
     }
     if (paused)
-        render_text(page, 88, MAZE_Y + 136, "PAUSE", COL_WHITE);
+        render_text(page, 88, MAZE_Y + 136, TXT_PAUSE, COL_WHITE);
 
     if (demo_mode) draw_demo_hud(page, pi);
     else           draw_hud(page, p, pi, (bool8)(phase == PH_RUN && !paused));
@@ -696,9 +696,9 @@ static void inter_draw(u16 page)
             char buf[24];
             inter_label[pi] = YES;
             render_panel_clip(page, 232, 250, 120, 16);
-            sprintf(buf, "TEST INTER %u/3", (unsigned)scene_intermission_id);
+            sprintf(buf, TXT_DBG_INTER_TEST, (unsigned)scene_intermission_id);
             render_text(page, 232, 250, buf, COL_YELLOW);
-            render_text(page, 232, 260, "ESPACE=SUIVANTE", COL_WHITE);
+            render_text(page, 232, 260, TXT_DBG_SPACE_NEXT, COL_WHITE);
         }
     }
 #endif
@@ -735,7 +735,7 @@ static void go_draw(u16 page)
 {
     u8 pi = (page == PAGE0_OFS) ? 0 : 1;
     render_begin(page);
-    render_text(page, 72, MAZE_Y + 136, "GAME  OVER", COL_RED);
+    render_text(page, 72, MAZE_Y + 136, TXT_GAME_OVER, COL_RED);
     draw_hud(page, game_player(), pi, NO);                       /* scores des deux joueurs, etiquettes fixes */
 }
 static void go_leave(void) {}

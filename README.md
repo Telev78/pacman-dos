@@ -84,10 +84,11 @@ Options du compilateur : `-ml -2 -O2 -G -Z -d -N-`. **Toujours `-2`, jamais `-3`
 ## Organisation du projet
 
 ```
-SRC\            sources C++ (logique de jeu en classes, rendu, son, pilotes)
+SRC\            sources C++ (logique de jeu en classes, rendu, son, pilotes) ; TEXTS.H regroupe tous les textes
 ASSETS\GRAPHICS planches PNG (sources), .DAT générés, palette, labyrinthe (MAZE.TXT) ; voir README.TXT
-ASSETS\SOUNDS   sons .WAV (sources), .RAW générés pour la Sound Blaster 
+ASSETS\SOUNDS   sons .WAV (sources), .RAW générés pour la Sound Blaster
 TOOLS\          scripts de conversion et de génération ; voir LISEZMOI.TXT
+TESTS\          tests de la logique de jeu, sur PC hôte ; voir LISEZMOI.TXT
 BUILD\          exécutable et assets copiés
 OBJ\            fichiers objets
 ```
@@ -102,8 +103,17 @@ Le labyrinthe logique, la palette et le dessin du labyrinthe sont **intégrés d
 | `MAZE.PNG`, `MAZE.TXT` ou la palette | `png2dat.py`, puis `EMBED.PY` | recompiler |
 | les WAV (sons Sound Blaster) | `WAV2PCM.PY` | `make deploy` |
 | les WAV (haut-parleur et AdLib) | `WAV2SEQ.PY` | recompiler |
+| un texte (écran, console, rapports) | `SRC\TEXTS.H` | recompiler |
 
 Le détail de chaque script est dans `TOOLS\LISEZMOI.TXT`.
+
+## Textes
+
+Tous les textes du jeu sont dans `SRC\TEXTS.H` : écrans, messages de la console, comptes rendus de test, noms des fichiers de données. Ce sont des macros `#define`, donc ils ne coûtent aucun octet de plus dans l'exécutable. L'interface est en anglais. La police du jeu ne contient que les majuscules, les chiffres et quelques signes : un texte affiché à l'écran doit s'y limiter.
+
+## Tests
+
+Les tests de la logique (fantômes, maison, fruit, vagues, démo) tournent sur PC avec g++ : `sh TESTS/RUN_TESTS.SH`. Voir `TESTS\LISEZMOI.TXT`.
 
 ## Livrer sur disquette 360 Ko
 

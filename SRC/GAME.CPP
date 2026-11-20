@@ -1,4 +1,5 @@
 /* GAME.CPP */
+#include "texts.h"
 #include "paths.h"
 #include <stdio.h>
 #include <string.h>
@@ -75,7 +76,7 @@ bool8 game_over(void)
 /* Lit le high score dans HISCORE.DAT (a cote de l'executable) ; sans fichier, il reste a 0. */
 void hiscore_load(void)
 {
-    FILE* f = fopen(app_path("HISCORE.DAT"), "rb");
+    FILE* f = fopen(app_path(FILE_HISCORE), "rb");
     if (!f) return;
     fread(&game.hiscore, sizeof(u32), 1, f);
     fclose(f);
@@ -84,7 +85,7 @@ void hiscore_load(void)
 /* Ecrit le high score dans HISCORE.DAT. */
 void hiscore_save(void)
 {
-    FILE* f = fopen(app_path("HISCORE.DAT"), "wb");
+    FILE* f = fopen(app_path(FILE_HISCORE), "wb");
     if (!f) return;
     fwrite(&game.hiscore, sizeof(u32), 1, f);
     fclose(f);

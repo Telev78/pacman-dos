@@ -1,5 +1,6 @@
 /* ATTRACT.CPP - ecran d'attente : presentation des fantomes (noms et surnoms), legende des points, poursuite */
 #include <string.h>
+#include "texts.h"
 #include "attract.h"
 #include "config.h"
 #include "render.h"
@@ -16,8 +17,8 @@
 #define BLINK_FRAME     697
 
 static const u16 reveal[4] = { 58, 178, 298, 418 };
-static const char* const names[4]     = { "-SHADOW", "-SPEEDY", "-BASHFUL", "-POKEY" };
-static const char* const nicknames[4] = { "\"BLINKY\"", "\"PINKY\"", "\"INKY\"", "\"CLYDE\"" };
+static const char* const names[4]     = { TXT_GHOST_NAME_BLINKY, TXT_GHOST_NAME_PINKY, TXT_GHOST_NAME_INKY, TXT_GHOST_NAME_CLYDE };
+static const char* const nicknames[4] = { TXT_GHOST_NICK_BLINKY, TXT_GHOST_NICK_PINKY, TXT_GHOST_NICK_INKY, TXT_GHOST_NICK_CLYDE };
 static const u8 gcol[4] = { COL_RED, COL_PINK, COL_CYAN, COL_ORANGE };
 
 /* case (colonne, ligne) de la grille arcade -> pixels ecran */
@@ -154,7 +155,7 @@ bool8 attract_update(void)
 
     frame++;
 
-    if (frame == TITLE_FRAME) render_bg_text(PX(7), PY(5), "CHARACTER / NICKNAME", COL_WHITE);
+    if (frame == TITLE_FRAME) render_bg_text(PX(7), PY(5), TXT_CHARACTER_NICKNAME, COL_WHITE);
     for (i = 0; i < 4; i++) {
         if (frame == reveal[i] + NAME_DELAY)
             render_bg_text(PX(7), PY(7 + 3 * i), names[i], gcol[i]);
@@ -162,12 +163,12 @@ bool8 attract_update(void)
             render_bg_text(PX(18), PY(7 + 3 * i), nicknames[i], gcol[i]);
     }
     if (frame == LEGEND_FRAME) {
-        render_bg_text(PX(12), PY(24), "10", COL_WHITE);
-        render_bg_text(PX(15), PY(24), "\x01\x02\x03", COL_WHITE);
-        render_bg_text(PX(12), PY(26), "50", COL_WHITE);
-        render_bg_text(PX(15), PY(26), "\x01\x02\x03", COL_WHITE);
+        render_bg_text(PX(12), PY(24), TXT_POINTS_10, COL_WHITE);
+        render_bg_text(PX(15), PY(24), TXT_PTS, COL_WHITE);
+        render_bg_text(PX(12), PY(26), TXT_POINTS_50, COL_WHITE);
+        render_bg_text(PX(15), PY(26), TXT_PTS, COL_WHITE);
     }
-    if (frame == LOGO_FRAME) render_bg_text(PX(8), PY(31), "PAC-MAN DOS", COL_PINK);
+    if (frame == LOGO_FRAME) render_bg_text(PX(8), PY(31), TXT_GAME_TITLE, COL_PINK);
 
     if (frame == CHASE_FRAME) chase_start();
     if (chase_on) {

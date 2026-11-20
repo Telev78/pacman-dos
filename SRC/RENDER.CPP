@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <alloc.h>
+#include "texts.h"
 #include "config.h"
 #include "render.h"
 #include "paths.h"
@@ -60,20 +61,20 @@ int render_load_assets(void)
     render_error[0] = 0;
     memset(&assets, 0, sizeof(assets));
     memcpy(assets.palette, builtin_palette, 768);                /* palette integree (PALDATA.H) */
-    if (maze_sheet_build(&assets.maze)) { strcpy(render_error, "memoire (decor du labyrinthe)"); return 1; }
+    if (maze_sheet_build(&assets.maze)) { strcpy(render_error, TXT_ERR_MAZE_MEMORY); return 1; }
     if (assets.maze.w != MAZE_PX_W || assets.maze.h != MAZE_PX_H) {
-        strcpy(render_error, "MAZE.DAT (taille)");
+        strcpy(render_error, TXT_ERR_MAZE_SIZE);
         return 1;
     }
-    if (try_sheet("TILES.DAT",  &assets.tiles,  8,  8))  return 1;
-    if (try_sheet("PACMAN.DAT", &assets.pacman, 16, 16)) return 1;
-    if (try_sheet("GHOSTS.DAT", &assets.ghosts, 16, 16)) return 1;
-    if (try_sheet("BONUS.DAT",  &assets.bonus,  16, 16)) return 1;
-    if (try_sheet("FONT.DAT",   &assets.font,   8,  8))  return 1;
-    if (try_sheet("LIFE.DAT",   &assets.life,   16, 16)) return 1;
-    sheet_load("INTER.DAT", &assets.inter, 16, 16);      /* optionnel : intermissions sans leurs sprites propres */
-    sheet_load("TITLE.DAT", &assets.title, 162, 75);              /* logo de l'ecran titre (324x75, 2 moities) */
-    sheet_load("LOGO.DAT", &assets.logo, 0, 0);       /* optionnel : sans logo, le panneau reste vide en haut */
+    if (try_sheet(FILE_TILES,  &assets.tiles,  8,  8))  return 1;
+    if (try_sheet(FILE_PACMAN, &assets.pacman, 16, 16)) return 1;
+    if (try_sheet(FILE_GHOSTS, &assets.ghosts, 16, 16)) return 1;
+    if (try_sheet(FILE_BONUS,  &assets.bonus,  16, 16)) return 1;
+    if (try_sheet(FILE_FONT,   &assets.font,   8,  8))  return 1;
+    if (try_sheet(FILE_LIFE,   &assets.life,   16, 16)) return 1;
+    sheet_load(FILE_INTER, &assets.inter, 16, 16);      /* optionnel : intermissions sans leurs sprites propres */
+    sheet_load(FILE_TITLE, &assets.title, 162, 75);              /* logo de l'ecran titre (324x75, 2 moities) */
+    sheet_load(FILE_LOGO, &assets.logo, 0, 0);       /* optionnel : sans logo, le panneau reste vide en haut */
     return 0;
 }
 
@@ -164,7 +165,7 @@ static void draw_fruit_legend(u16 page)
     char buf[8];
     Sprite spr;
 
-    render_text(page, 272, 158, "BONUS", COL_WHITE);
+    render_text(page, 272, 158, TXT_BONUS, COL_WHITE);
     for (i = 0; i < 8; i++) {
         int x = 232 + (i >> 2) * 64;
         int y = 172 + (i & 3) * 18;
@@ -196,9 +197,9 @@ void render_panel(u16 page)
     if (render_debug) { dbg_panel(page); return; }
     vga_fill_rect(page, BYTES_PER_LINE, PANEL_X, 0, PANEL_W, SCREEN_H, COL_BLACK2);
     draw_logo(page);
-    render_text(page, 252, 58, "HIGH SCORE", COL_RED);          /* centre dans le panneau */
-    render_text(page, 232, 92, "1UP", COL_WHITE);
-    render_text(page, 232, 130, "LEVEL", COL_WHITE);
+    render_text(page, 252, 58, TXT_HIGH_SCORE, COL_RED);          /* centre dans le panneau */
+    render_text(page, 232, 92, TXT_1UP, COL_WHITE);
+    render_text(page, 232, 130, TXT_LEVEL, COL_WHITE);
     draw_fruit_legend(page);
 }
 
@@ -507,9 +508,9 @@ void render_panel_attract(u16 page)
     if (render_debug) { dbg_panel(page); return; }
     vga_fill_rect(page, BYTES_PER_LINE, PANEL_X, 0, PANEL_W, SCREEN_H, COL_BLACK2);
     draw_logo(page);
-    render_text(page, 252, 58, "HIGH SCORE", COL_RED);          /* centre dans le panneau */
-    render_text(page, 232, 92, "1UP", COL_WHITE);
-    render_text(page, 328, 92, "2UP", COL_WHITE);                /* aligne a droite */
+    render_text(page, 252, 58, TXT_HIGH_SCORE, COL_RED);          /* centre dans le panneau */
+    render_text(page, 232, 92, TXT_1UP, COL_WHITE);
+    render_text(page, 328, 92, TXT_2UP, COL_WHITE);                /* aligne a droite */
     render_text(page, 232, 104, "00", COL_WHITE);
     draw_fruit_legend(page);
 }
@@ -534,6 +535,6 @@ void render_title_screen(u16 page)
         }
     }
     if (!ok) {
-        render_text(page, 140, 120, "PAC-MAN DOS", COL_YELLOW);
+        render_text(page, 140, 120, TXT_GAME_TITLE, COL_YELLOW);
     }
 }

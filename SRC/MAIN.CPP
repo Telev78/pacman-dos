@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "texts.h"
 #include "config.h"
 #include "vga_modx.h"
 #include "timer.h"
@@ -45,30 +46,30 @@ static void prof_dump(void)
     FILE* f;
     u32 n = tt_n ? tt_n : 1;
     if (tt_n == 0) return;
-    f = fopen(app_path("PROF.TXT"), "w");
+    f = fopen(app_path(FILE_PROF), "w");
     if (!f) return;
-    fprintf(f, "images de jeu : %lu, depassant un vsync : %lu, plus longue : %ld.%ld ms\n", tt_n, tt_ovr,
+    fprintf(f, TXT_PROF_FRAMES, tt_n, tt_ovr,
             pf_t10(tt_max) / 10, pf_t10(tt_max) % 10);
-    fprintf(f, "moyennes par image (ms)  : update %ld.%ld  dessin %ld.%ld  attente %ld.%ld\n",
+    fprintf(f, TXT_PROF_AVERAGES,
             pf_t10(tt_u / n) / 10, pf_t10(tt_u / n) % 10, pf_t10(tt_d / n) / 10, pf_t10(tt_d / n) % 10,
             pf_t10(tt_w / n) / 10, pf_t10(tt_w / n) % 10);
     n = prof_play_frames ? prof_play_frames : 1;
-    fprintf(f, "dessin (ms) : restauration %ld.%ld  fruit+fantomes %ld.%ld  Pac-Man %ld.%ld  HUD+textes %ld.%ld\n",
+    fprintf(f, TXT_PROF_DRAW,
             pf_t10(prof_ph[0] / n) / 10, pf_t10(prof_ph[0] / n) % 10, pf_t10(prof_ph[1] / n) / 10, pf_t10(prof_ph[1] / n) % 10,
             pf_t10(prof_ph[2] / n) / 10, pf_t10(prof_ph[2] / n) % 10, pf_t10(prof_ph[3] / n) / 10, pf_t10(prof_ph[3] / n) % 10);
-    fprintf(f, "par image : restaurations completes %lu.%02lu, rectangles %lu, octets copies %lu\n",
+    fprintf(f, TXT_PROF_DIRTY,
             dstat_full / n, (dstat_full * 100UL / n) % 100, dstat_rects / n, dstat_bytes / n);
-    fprintf(f, "par image : sprites %lu, pixels parcourus %lu\n", bstat_calls / n, bstat_area / n);
+    fprintf(f, TXT_PROF_SPRITES, bstat_calls / n, bstat_area / n);
     fclose(f);
 }
 /* (DEBUG) Met en forme les moyennes recentes dans deux lignes de texte, puis remet les compteurs a zero. */
 static void prof_report(void)
 {
-    sprintf(prof_line1, "U%ld.%ld D%ld.%ld W%ld.%ld",
+    sprintf(prof_line1, TXT_PROF_LINE1,
             pf_t10(pf_u / pf_n) / 10, pf_t10(pf_u / pf_n) % 10,
             pf_t10(pf_d / pf_n) / 10, pf_t10(pf_d / pf_n) % 10,
             pf_t10(pf_w / pf_n) / 10, pf_t10(pf_w / pf_n) % 10);
-    sprintf(prof_line2, "MAX%ld OVR%d/%d", pf_t10(pf_max) / 10, pf_ovr, pf_n);
+    sprintf(prof_line2, TXT_PROF_LINE2, pf_t10(pf_max) / 10, pf_ovr, pf_n);
     pf_u = pf_d = pf_w = pf_max = 0;
     pf_n = pf_ovr = 0;
 }
@@ -105,7 +106,7 @@ int main(int argc, char** argv)
                 run_sb_test(argv[i][3] == ':' ? argv[i] + 4 : (const char*)0);
                 return 0;
             }
-            if (argv[i][1] == 'B' || argv[i][1] == 'b') { run_bench(); printf("BENCH.TXT ecrit.\n"); return 0; }
+            if (argv[i][1] == 'B' || argv[i][1] == 'b') { run_bench(); printf(TXT_BENCH_DONE); return 0; }
             if (argv[i][1] == 'T' || argv[i][1] == 't') test = YES;
             else if (argv[i][1] == 'D' || argv[i][1] == 'd') use_dbg = YES;
             else if ((argv[i][1] == 'S' || argv[i][1] == 's') && argv[i][2] == ':') snd = argv[i] + 3;
@@ -114,18 +115,17 @@ int main(int argc, char** argv)
 
     if (test) {
         run_vga_test(&vs, &fps);
-        printf("Frequence de balayage (vsync) : %ld.%02ld Hz\n"
-               "-> reporter TICK_HZ_X100 = %ldL dans SRC\\CONFIG.H\n", vs / 100, vs % 100, vs);
+        printf(TXT_VSYNC_REPORT, vs / 100, vs % 100, vs);
         if (fps > 0)
-            printf("Animation : %ld.%02ld images/s, soit %ld.%02ld vsync par image (1.00 = pleine vitesse)\n",
+            printf(TXT_ANIM_REPORT,
                    fps / 100, fps % 100, (vs * 100L / fps) / 100, (vs * 100L / fps) % 100);
         else
-            printf("Animation : mesure non terminee (rester au moins 4 s avant ESC).\n");
+            printf(TXT_ANIM_UNFINISHED);
         return 0;
     }
 
     if (!use_dbg && render_load_assets() != 0) {
-        printf("Asset manquant ou invalide : %s -> graphismes de debug\n", render_error);
+        printf(TXT_ASSET_ERROR, render_error);
         use_dbg = YES;
     }
     render_debug = use_dbg;
@@ -133,7 +133,7 @@ int main(int argc, char** argv)
 
     err = maze_load();
     if (err != 0) {
-        printf("Labyrinthe integre invalide (erreur %d)\n", err);
+        printf(TXT_MAZE_ERROR, err);
         render_free_assets();
         return 1;
     }

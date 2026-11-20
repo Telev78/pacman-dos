@@ -8,7 +8,7 @@
                 "command": "powershell",
                 "args": [
                     "-Command",
-                    "if (-not (Test-Path 'BORLANDC')) { Write-Host '[ERREUR] Le dossier BORLANDC est introuvable !' -ForegroundColor Red; exit 1 }; foreach ($d in 'build','OBJ') { if (-not (Test-Path $d)) { New-Item -ItemType Directory -Path $d | Out-Null } }"
+                    "if (-not (Test-Path 'BORLANDC')) { Write-Host '[ERREUR] Le dossier BORLANDC est introuvable !' -ForegroundColor Red; exit 1 }; if (-not (Test-Path 'build')) { New-Item -ItemType Directory -Path 'build' | Out-Null }; if (-not (Test-Path 'OBJ')) { New-Item -ItemType Directory -Path 'OBJ' | Out-Null }"
                 ]
             },
             "linux": {

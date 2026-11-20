@@ -1,6 +1,7 @@
 /* DBGFX.CPP */
 #include <string.h>
 #include <dos.h>
+#include "texts.h"
 #include "config.h"
 #include "dbgfx.h"
 #include "vga_modx.h"
@@ -209,11 +210,11 @@ void dbg_panel(u16 page)
 {
     vga_fill_rect(page, BYTES_PER_LINE, PANEL_X, 0, PANEL_W, SCREEN_H, COL_PANEL);
     vga_fill_rect(page, BYTES_PER_LINE, PANEL_X, 0, 4, SCREEN_H, COL_WALL);
-    dbg_text(page, 232, 58, "HIGH SCORE", COL_RED, COL_PANEL);
-    dbg_text(page, 232, 92, "1UP", COL_WHITE, COL_PANEL);
-    dbg_text(page, 232, 130, "LEVEL", COL_WHITE, COL_PANEL);
-    dbg_text(page, 232, 8, "PAC-MAN DOS", COL_YELLOW, COL_PANEL);
-    dbg_text(page, 232, 20, "mode debug", COL_GREY, COL_PANEL);
+    dbg_text(page, 232, 58, TXT_HIGH_SCORE, COL_RED, COL_PANEL);
+    dbg_text(page, 232, 92, TXT_1UP, COL_WHITE, COL_PANEL);
+    dbg_text(page, 232, 130, TXT_LEVEL, COL_WHITE, COL_PANEL);
+    dbg_text(page, 232, 8, TXT_GAME_TITLE, COL_YELLOW, COL_PANEL);
+    dbg_text(page, 232, 20, TXT_DBG_MODE, COL_GREY, COL_PANEL);
 }
 
 /* Ecrit du texte avec la police du BIOS ; bg = 0xFF pour un fond transparent. */

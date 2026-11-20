@@ -12,6 +12,7 @@
 #include <dos.h>
 #include <conio.h>
 #include <alloc.h>
+#include "texts.h"
 #include "pmtypes.h"
 #include "sb_test.h"
 #include "paths.h"
@@ -151,43 +152,43 @@ void run_sb_test(const char* file)
     u16 len = 0, n, before;
     unsigned long ms;
 
-    rep = fopen(app_path("SBTEST.TXT"), "w");
-    say0("=== Test Sound Blaster ===");
+    rep = fopen(app_path(FILE_SBTEST), "w");
+    say0(TXT_SB_TITLE);
 
     if (parse_blaster()) {
-        say("BLASTER : base %lXh", (long)base, 0);
-        say("          IRQ %ld, DMA %ld", (long)irq, (long)dma);
+        say(TXT_SB_BLASTER_BASE, (long)base, 0);
+        say(TXT_SB_BLASTER_IRQDMA, (long)irq, (long)dma);
     } else {
-        say0("Variable BLASTER absente : recherche aux ports 210h-280h, IRQ 7, DMA 1.");
+        say0(TXT_SB_NO_BLASTER);
         irq = 7; dma = 1; base = 0;
         for (p = 0x210; p <= 0x280 && !found; p += 0x10) if (dsp_reset(p)) { base = p; found = 1; }
-        if (!found) { say0("ECHEC : aucun DSP trouve."); goto done; }
+        if (!found) { say0(TXT_SB_NO_DSP); goto done; }
     }
-    if (!dsp_reset(base)) { say("ECHEC : le DSP ne repond pas au port %lXh.", (long)base, 0); goto done; }
-    say0("Reset DSP : ok (reponse AAh)");
+    if (!dsp_reset(base)) { say(TXT_SB_DSP_SILENT, (long)base, 0); goto done; }
+    say0(TXT_SB_RESET_OK);
 
     dsp_write(0xE1); major = dsp_read(); minor = dsp_read();
-    say("DSP version %ld.%02ld", (long)major, (long)minor);
-    if (major < 2) say0("Attention : DSP 1.x, le mono-coup 8 bits est le seul mode disponible.");
-    if (irq == 0 || dma > 3) { say0("ECHEC : IRQ ou DMA invalide (DMA 16 bits non gere)."); goto done; }
+    say(TXT_SB_VERSION, (long)major, (long)minor);
+    if (major < 2) say0(TXT_SB_OLD_DSP);
+    if (irq == 0 || dma > 3) { say0(TXT_SB_BAD_IRQ_DMA); goto done; }
 
     irq_install();
     before = irq_count;
     dsp_write(0xF2);                               /* demande une IRQ au DSP */
     ok = wait_irq(before, 500);
-    say("Test IRQ %ld (commande F2h)...", (long)irq, 0);
-    say0(ok ? "  -> IRQ recue : ok" : "  -> AUCUNE IRQ recue : verifier BLASTER (I) et la config de la carte");
+    say(TXT_SB_IRQ_TEST, (long)irq, 0);
+    say0(ok ? TXT_SB_IRQ_OK : TXT_SB_IRQ_NONE);
     if (!ok) { irq_remove(); goto done; }
 
     raw = (u8 far*)farmalloc(2UL * 61000UL);
-    if (!raw) { say0("ECHEC : memoire insuffisante pour le tampon DMA."); irq_remove(); goto done; }
+    if (!raw) { say0(TXT_SB_NO_MEMORY); irq_remove(); goto done; }
     phys = ((u32)FP_SEG(raw) << 4) + FP_OFF(raw);
     if ((phys & 0xFFFFUL) + 60000UL > 0x10000UL) phys = (phys & 0xFFFF0000UL) + 0x10000UL;   /* pas de page de 64 Ko a cheval */
     buf = (u8 far*)MK_FP((u16)(phys >> 4), (u16)(phys & 15));
 
     if (file) {
         FILE* f = fopen(file, "rb");
-        if (!f) { say0("Fichier introuvable : son de test a la place."); }
+        if (!f) { say0(TXT_SB_NO_FILE); }
         else { len = (u16)fread(buf, 1, 60000U, f); fclose(f); }
     }
     if (len == 0) {                                /* la 440 Hz carre, 1 s */
@@ -195,7 +196,7 @@ void run_sb_test(const char* file)
         len = RATE;
     }
     ms = (unsigned long)len * 1000UL / RATE;
-    say("Lecture de %ld octets (%ld ms) a 11025 Hz...", (long)len, (long)ms);
+    say(TXT_SB_PLAYING, (long)len, (long)ms);
 
     before = irq_count;
     dma_program(phys, len);
@@ -203,12 +204,12 @@ void run_sb_test(const char* file)
     dsp_write(0x40); dsp_write((u8)(256 - 1000000UL / RATE));    /* constante de temps */
     dsp_write(0x14); dsp_write((u8)((len - 1) & 0xFF)); dsp_write((u8)((len - 1) >> 8));   /* 8 bits mono-coup */
     ok = wait_irq(before, (u16)(ms + 1500));
-    say("Compteur DMA restant : %ld (65535 = transfert termine)", (long)dma_remaining(), 0);
-    say0(ok ? "IRQ de fin de transfert recue : ok" : "ECHEC : pas d'IRQ de fin (le DMA ne tourne pas ?).");
+    say(TXT_SB_DMA_LEFT, (long)dma_remaining(), 0);
+    say0(ok ? TXT_SB_END_IRQ_OK : TXT_SB_END_IRQ_NONE);
     dsp_write(0xD3);                               /* haut-parleur coupe */
     farfree(raw);
     irq_remove();
-    say0(ok ? "RESULTAT : Sound Blaster utilisable pour le pilote." : "RESULTAT : echec, voir ci-dessus.");
+    say0(ok ? TXT_SB_RESULT_OK : TXT_SB_RESULT_FAIL);
 done:
-    if (rep) { fclose(rep); rep = 0; printf("(compte rendu ecrit dans SBTEST.TXT)\n"); }
+    if (rep) { fclose(rep); rep = 0; printf(TXT_SB_REPORT_WRITTEN "\n"); }
 }
