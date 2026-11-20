@@ -55,6 +55,7 @@ BUILD_OBJS = $(OBJ_DIR)\MAIN.obj \
 			$(OBJ_DIR)\DIRTY.obj \
 			$(OBJ_DIR)\DBGFX.obj \
 			$(OBJ_DIR)\NETRAND.obj \
+			$(OBJ_DIR)\FRUIT.obj \
 			$(OBJ_DIR)\TEST_X.obj 
 
 # 1. RÈGLE DE LIAISON FINALE

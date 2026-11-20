@@ -10,6 +10,7 @@ public:
     void seed(long seed_value);
     long next_raw();            /* equivalent de Random.Next() : 0 .. 2147483646 */
     u8   next4();               /* equivalent de Random.Next(0, 4) : 0 .. 3 */
+    long next_range(long lo, long hi_excl);   /* lo .. hi_excl-1 (distribution simple, non reproduite a l'identique) */
 
 private:
     long seed_array_[56];

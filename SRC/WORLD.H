@@ -6,6 +6,7 @@
 #include "ghosthse.h"
 #include "waves.h"
 #include "netrand.h"
+#include "fruit.h"
 
 /* evenements d'un tick (combinables) */
 enum {
@@ -13,7 +14,8 @@ enum {
     EV_POWER        = 2,    /* super gomme mangee (mode effraye lance) */
     EV_GHOST_EATEN  = 4,    /* un fantome effraye vient d'etre mange (voir eaten_ghost / eaten_points) */
     EV_DEATH        = 8,    /* Pac-Man touche par un fantome */
-    EV_LEVEL_CLEAR  = 16    /* derniere gomme mangee (prioritaire sur la mort du meme tick) */
+    EV_LEVEL_CLEAR  = 16,   /* derniere gomme mangee (prioritaire sur la mort du meme tick) */
+    EV_FRUIT        = 32    /* fruit mange (points dans fruit_points) */
 };
 
 class World {
@@ -36,9 +38,8 @@ public:
     s8   eaten_ghost;               /* fantome qu'on vient de manger (GHOST_*), -1 si aucun */
     u16  eaten_points;              /* 200, 400, 800 ou 1600 */
     u8   test_food;                 /* tests : gomme mangee a ce tick, en plus de celle de Pac-Man */
-    /* phase 6 : */
-    u16  fruit_ticks;               /* >0 : fruit visible */
-    bool8 fruit_70_done, fruit_170_done;
+    Fruit fruit;                    /* fruit bonus (flags conserves par joueur, voir PlayerState) */
+    u16  fruit_points;              /* points du dernier fruit mange (avec EV_FRUIT) */
 
     World();
 

@@ -19,6 +19,7 @@ struct PlayerState {
     bool8 extra_life_given;
     bool8 playing;              /* toujours en vie dans la partie */
     u8   ghost_dot_counter[3];  /* compteurs personnels (Pinky, Inky, Clyde), conserves apres une mort */
+    u8   fruit_flags;           /* seuils de fruit deja passes (Fruit::flags) */
     bool8 lost_life;            /* a perdu une vie dans ce niveau : compteur global au prochain depart */
     MazeState maze;
 };

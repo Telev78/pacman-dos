@@ -97,18 +97,41 @@ int main(int argc, char** argv)
     back = PAGE1_OFS;
     vga_present(PAGE0_OFS);
 
-    for (;;) {
-        next = sc->update();
-        sc->draw(back);
-        vga_present(back);
-        back = (back == PAGE0_OFS) ? PAGE1_OFS : PAGE0_OFS;
+    {
+        /* Pas de temps fixe : si une image prend plus d'un vsync (machine lente), on rattrape en
+           executant des ticks de jeu supplementaires (sans les dessiner) : la vitesse du jeu reste
+           celle du temps reel, seul l'affichage devient moins fluide. */
+        u32 last = timer_clocks();
+        long period, debt = 0, dt;
+        int n, i;
 
-        if (next != SC_STAY) {
-            sc->leave();
-            if (next == SC_QUIT) break;
-            cur = next;
-            sc = scene_get(cur);
-            sc->enter();
+        for (;;) {
+            period = (long)((119318200UL) / (unsigned long)tick_hz_x100);   /* periodes PIT par tick */
+            dt = (long)(timer_clocks() - last);
+            last += (u32)dt;
+            debt += dt;
+            n = (int)((debt + period / 2) / period);                          /* ticks dus (arrondi) */
+            if (n < 1) n = 1;
+            if (n > 4) n = 4;
+            debt -= (long)n * period;
+            if (debt > period) debt = period;                                 /* pas de rattrapage infini */
+            if (debt < -period) debt = -period;
+
+            next = SC_STAY;
+            for (i = 0; i < n && next == SC_STAY; i++) next = sc->update();
+            sc->draw(back);
+            vga_present(back);
+            back = (back == PAGE0_OFS) ? PAGE1_OFS : PAGE0_OFS;
+
+            if (next != SC_STAY) {
+                sc->leave();
+                if (next == SC_QUIT) break;
+                cur = next;
+                sc = scene_get(cur);
+                sc->enter();
+                last = timer_clocks();
+                debt = 0;
+            }
         }
     }
 

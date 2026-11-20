@@ -6,6 +6,7 @@
 #include "vga_modx.h"
 #include "dirty.h"
 #include "dbgfx.h"
+#include "levels.h"
 
 Assets assets;
 char render_error[40];
@@ -228,6 +229,17 @@ void render_pac_sprite(u8 dir, u8 frame, Sprite* out)
     else sheet_cell(&assets.pacman, (frame == 0) ? 2 : dir * 5 + (2 - frame), out);   /* 0 fermee, 1 demi, 2 grande */
 }
 
+bool8 render_pac_death_sprite(u8 step, Sprite* out)
+{
+    /* cellules de PACMAN.DAT (5 colonnes) : de la 3e colonne, 2e ligne, vers le bas puis la colonne suivante */
+    static const u8 cells[11] = { 7, 12, 17, 3, 8, 13, 18, 4, 9, 14, 19 };
+
+    if (step >= 11) return NO;
+    if (render_debug) dbg_pac_sprite(DIR_UP, 1, out);
+    else sheet_cell(&assets.pacman, cells[step], out);
+    return YES;
+}
+
 void render_draw_ghost(u16 page, u8 ghost, u8 kind, u8 dir, u8 frame, int cx, int cy)
 {
     Sprite s;
@@ -280,4 +292,76 @@ void render_draw_ghost_points(u16 page, u8 index, int cx, int cy)
     }
     sheet_cell(&assets.bonus, (u16)(16 + index), &s);           /* ligne 2 de BONUS.DAT : 200 400 800 1600 */
     render_draw_sprite(page, &s, cx, cy);
+}
+
+void render_level_indicator(u16 page, u8 level)
+{
+    u8 n = (u8)(level < 7 ? level : 7);
+    u8 first = (u8)(level - n + 1);
+    u8 i;
+    Sprite s;
+
+    for (i = 0; i < n; i++) {                 /* le plus ancien tout a droite, le niveau courant le plus a gauche */
+        int x = 192 - i * 16;
+        u8 fruit = level_def((u8)(first + i))->fruit;
+        if (render_debug) {
+            char buf[2];
+            buf[0] = (char)('A' + fruit);
+            buf[1] = 0;
+            render_text(page, x + 4, HUD_Y + 4, buf, COL_ORANGE);
+        } else {
+            sheet_cell(&assets.bonus, fruit, &s);
+            blit_sprite(page, BYTES_PER_LINE, x, HUD_Y, &s, &clip_screen, NO);
+        }
+    }
+}
+
+void render_draw_fruit(u16 page, u8 fruit, int cx, int cy)
+{
+    Sprite s;
+    if (render_debug) {
+        char buf[2];
+        buf[0] = (char)('A' + fruit);
+        buf[1] = 0;
+        render_text(page, cx - 4, cy - 4, buf, COL_ORANGE);
+        return;
+    }
+    sheet_cell(&assets.bonus, fruit, &s);
+    render_draw_sprite(page, &s, cx, cy);
+}
+
+/* position du score dans BONUS.DAT : ligne de 16 pixels, colonnes x0..x1 ; les chiffres occupent les lignes 4..10 */
+struct FruitScoreSrc { u16 value; u8 row; u8 x0, x1; };
+static const FruitScoreSrc fruit_scores[] = {
+    {  100, 1,   2,  14 }, {  300, 1,  16,  30 }, {  500, 1,  32,  46 }, {  700, 1,  48,  62 },
+    { 1000, 1,  73,  90 }, { 2000, 2,  71,  90 }, { 3000, 1, 103, 122 }, { 5000, 2, 103, 122 }
+};
+
+void render_draw_fruit_points(u16 page, u16 value, int cx, int cy)
+{
+    u8 i;
+    Sprite s;
+    char buf[8];
+
+    if (render_debug) {
+        sprintf(buf, "%u", (unsigned)value);
+        render_text(page, cx - 16, cy - 4, buf, COL_ORANGE);
+        return;
+    }
+    for (i = 0; i < 8; i++) {
+        if (fruit_scores[i].value != value) continue;
+        s.w = (u8)(fruit_scores[i].x1 - fruit_scores[i].x0 + 1);
+        s.h = 7;
+        s.stride = assets.bonus.w;
+        s.px = assets.bonus.px + (unsigned long)(fruit_scores[i].row * 16 + 4) * assets.bonus.w + fruit_scores[i].x0;
+        render_draw_sprite(page, &s, cx, cy);
+        return;
+    }
+}
+
+void render_maze_flash(bool8 white)
+{
+    const u8* pal = render_palette();
+    u8 from = white ? COL_WHITE : COL_WALL;      /* couleur affichee a la place de l'entree COL_WALL */
+    vga_set_palette_entry(COL_WALL, pal[from * 3], pal[from * 3 + 1], pal[from * 3 + 2]);
 }

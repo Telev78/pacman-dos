@@ -49,12 +49,20 @@ void render_text_cached(u16 page, int x, int y, const char* s, u8 color);
 /* coordonnees ecran du centre */
 void render_draw_sprite(u16 page, const Sprite* s, int cx, int cy);
 void render_pac_sprite(u8 dir, u8 frame, Sprite* out);
+/* animation de mort : etape 0..11 ; retourne NO pour l'etape vide (11) */
+bool8 render_pac_death_sprite(u8 step, Sprite* out);
 /* kind : 0 normal, 1 vulnerable bleu, 2 vulnerable blanc, 3 yeux */
 void render_draw_ghost(u16 page, u8 ghost, u8 kind, u8 dir, u8 frame, int cx, int cy);
 /* score d'un fantome mange (index 0..3 = 200, 400, 800, 1600), centre en (cx, cy) */
 void render_draw_ghost_points(u16 page, u8 index, int cx, int cy);
 void render_marker(u16 page, int tx, int ty, u8 color);   /* debug : petit carre sur une tuile (clampe au labyrinthe) */
 void render_lives(u16 page, int lives);                   /* barre du bas : vies restantes */
+void render_level_indicator(u16 page, u8 level);          /* barre du bas, a droite : fruits des 7 derniers niveaux */
+/* fruit bonus (index LevelDef::fruit) et score du fruit mange, centres en (cx, cy) */
+void render_draw_fruit(u16 page, u8 fruit, int cx, int cy);
+void render_draw_fruit_points(u16 page, u16 value, int cx, int cy);
+/* clignotement de fin de niveau : les murs passent du bleu au blanc (une seule entree de palette) */
+void render_maze_flash(bool8 white);                   /* barre du bas : vies restantes */
 
 extern const Clip clip_maze;           /* zone labyrinthe a l'ecran */
 

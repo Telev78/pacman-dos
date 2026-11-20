@@ -30,8 +30,8 @@ void World::reset(u8 level, bool8 after_death, const u8* saved)
     eaten_ghost = -1;
     eaten_points = 0;
     test_food = 0;
-    fruit_ticks = 0;
-    fruit_70_done = fruit_170_done = NO;
+    fruit.hide();                               /* les seuils (fruit.flags) ne sont pas remis a zero */
+    fruit_points = 0;
 }
 
 void World::start_fright(u8 level)
@@ -118,6 +118,8 @@ u8 World::update(MazeState* maze, u8 wanted_dir, u8 level)
     ticks++;
 
     tick_timers(level);
+    fruit_points = fruit.update(level, (u16)(maze->dots_total - maze->dots_left), pac.tile_x(), pac.tile_y());
+    if (fruit_points) events |= EV_FRUIT;
     house.update(level);
     food = pac.update(maze, wanted_dir, level, fright_active());
     if (test_food) { food = test_food; test_food = 0; }

@@ -54,6 +54,8 @@ void vga_init(void)
     for (i = 0; i < n; i++)
         outport(0x3D4, ((u16)crtc_table[i][1] << 8) | crtc_table[i][0]);
 
+    outport(0x3D4, 0x000D);       /* adresse de depart : octet bas = 0 pour toujours */
+    outport(0x3D4, 0x000C);
     outport(0x3C4, 0x0F02);       /* ecriture sur les 4 plans */
     _fmemset(MK_FP(VGA_SEG, 0), 0, 0xFFFFu);
     *((u8 far*)MK_FP(VGA_SEG, 0xFFFFu)) = 0;
@@ -74,6 +76,14 @@ void vga_set_palette(const u8 far* pal768)
         outportb(0x3C9, pal768[i]);
 }
 
+void vga_set_palette_entry(u8 index, u8 r, u8 g, u8 b)
+{
+    outportb(0x3C8, index);
+    outportb(0x3C9, r);
+    outportb(0x3C9, g);
+    outportb(0x3C9, b);
+}
+
 void vga_wait_vsync(void)
 {
     while (inportb(0x3DA) & 8) ;
@@ -83,8 +93,7 @@ void vga_wait_vsync(void)
 void vga_present(u16 page_ofs)
 {
     while (inportb(0x3DA) & 8) ;                 /* hors retrace */
-    outport(0x3D4, 0x0C | (page_ofs & 0xFF00));
-    outport(0x3D4, 0x0D | ((page_ofs & 0x00FF) << 8));
+    outport(0x3D4, 0x0C | (page_ofs & 0xFF00));   /* octet haut seul : les pages ont le meme octet bas (0) */
     while (!(inportb(0x3DA) & 8)) ;              /* attend le debut du retrace */
 }
 

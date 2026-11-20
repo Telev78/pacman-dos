@@ -49,3 +49,8 @@ u8 NetRandom::next4()
     long r = next_raw();
     return (u8)((r >= 536870912L) + (r >= 1073741824L) + (r >= 1610612736L));
 }
+
+long NetRandom::next_range(long lo, long hi_excl)
+{
+    return lo + next_raw() % (hi_excl - lo);
+}

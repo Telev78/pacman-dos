@@ -12,8 +12,9 @@
 /* ---- Disposition VRAM (offsets par plan) ---- */
 #define PAGE_SIZE       24300u  /* 90 * 270 */
 #define PAGE0_OFS       0u
-#define PAGE1_OFS       24300u
-#define CACHE_OFS       48600u  /* page 2 : cache hors ecran (16936 octets/plan) */
+#define PAGE1_OFS       24576u  /* 0x6000 : meme octet bas que la page 0, un seul registre CRTC change au flip
+                                   (evite l'image decalee si l'adresse est verrouillee entre deux ecritures : 86Box) */
+#define CACHE_OFS       49152u  /* 0xC000, page 2 : cache hors ecran (16384 octets/plan) */
 
 /* ---- Zone labyrinthe (a l'ecran) ---- */
 #define MAZE_X          0

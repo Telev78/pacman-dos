@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "game.h"
+#include "sound.h"
 
 GameState game;
 
@@ -10,6 +11,7 @@ void game_new_level(PlayerState* p)
     maze_state_reset(&p->maze);
     memset(p->ghost_dot_counter, 0, sizeof(p->ghost_dot_counter));
     p->lost_life = NO;
+    p->fruit_flags = 0;
 }
 
 void game_new(u8 nplayers)
@@ -41,7 +43,7 @@ void game_add_score(u32 points)
     if (!p->extra_life_given && p->score >= EXTRA_LIFE_SCORE) {
         p->extra_life_given = YES;
         p->lives++;
-        /* TODO: sound_play(SFX_EXTRA_LIFE) */
+        sound_play(SFX_EXTRA_LIFE);
     }
 }
 

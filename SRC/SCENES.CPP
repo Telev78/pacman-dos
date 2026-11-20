@@ -16,6 +16,12 @@
 
 u8 scene_intermission_id = 0;
 
+/* type de READY! : court (niveau suivant, vie suivante), debut de partie (jingle, 4 s),
+   changement de joueur (4 s sans jingle) ; les deux derniers affichent PLAYER ONE/TWO
+   et cachent les personnages pendant les 2 premieres secondes */
+enum ReadyMode { RM_SHORT, RM_START, RM_SWITCH };
+static u8 ready_mode = RM_SHORT;
+
 /* Prepare l'affichage complet : panneau sur les deux pages, decor dans le cache,
    toutes les pages marquees "a restaurer". */
 static void prepare_view(const MazeState* m)
@@ -36,8 +42,8 @@ static void title_enter(void)
 static int title_update(void)
 {
     if (key_pressed_edge(SC_ESC)) return SC_QUIT;
-    if (key_pressed_edge(SC_1)) { game_new(1); return SC_PLAY; }
-    if (key_pressed_edge(SC_2)) { game_new(2); return SC_PLAY; }
+    if (key_pressed_edge(SC_1)) { game_new(1); ready_mode = RM_START; return SC_PLAY; }
+    if (key_pressed_edge(SC_2)) { game_new(2); ready_mode = RM_START; return SC_PLAY; }
     return SC_STAY;
 }
 static void title_draw(u16 page)
@@ -51,11 +57,20 @@ static void title_draw(u16 page)
 static void title_leave(void) {}
 
 /* ------------------------------------------------------------ JEU */
-enum PlayPhase { PH_READY, PH_RUN, PH_LEVEL_DONE };
+enum PlayPhase { PH_READY, PH_RUN, PH_DYING, PH_LEVEL_DONE };
 
 static World world;
 static u8 phase;
 static u16 phase_timer;
+static bool8 ready_long;                         /* READY! de 4 s : personnages caches les 2 premieres secondes */
+static bool8 ready_label;                        /* affiche PLAYER ONE / PLAYER TWO */
+static u16 death_ticks;                          /* ticks depuis le contact mortel */
+static u8  death_step;                           /* etape de l'animation de mort (0..11) */
+static bool8 prev_valid;                          /* diagnostic des fantomes (voir check_anomalies) */
+static bool8 death_anim;                         /* animation en cours : fantomes caches */
+static u16 victory_ticks;                        /* ticks depuis la derniere gomme */
+static bool8 victory_flash_on;                   /* murs blancs en ce moment */
+static bool8 victory_flashing;                   /* phase de clignotement : fantomes et fruit caches */
 static bool8 paused;
 static bool8 show_targets;                       /* debug : touche T */
 static int power_tx[4], power_ty[4], power_n;
@@ -63,11 +78,13 @@ static int power_tx[4], power_ty[4], power_n;
 /* signature du HUD : on ne le redessine que s'il change (une fois par page) */
 static u32 hud_score, hud_hi;
 static u8 hud_level, hud_lives, hud_blink;
-static bool8 hud_dirty[2];
+static bool8 hud_dirty[2];                       /* textes : scores, 1UP */
+static bool8 hud_bar_dirty[2];                   /* niveau, vies, indicateur de niveau (couteux : redessine rarement) */
 
 static void hud_invalidate(void)
 {
     hud_dirty[0] = hud_dirty[1] = YES;
+    hud_bar_dirty[0] = hud_bar_dirty[1] = YES;
     hud_score = 0xFFFFFFFFUL;
 }
 
@@ -77,6 +94,8 @@ static void play_enter(void)
     int tx, ty;
 
     world.reset(p->level, p->lost_life, p->ghost_dot_counter);
+    world.fruit.flags = p->fruit_flags;
+    world.fruit.seed((long)(timer_clocks() & 0x7FFFFFFFUL));
     prepare_view(&p->maze);
 
     power_n = 0;                                    /* repere les super gommes pour le clignotement */
@@ -89,10 +108,61 @@ static void play_enter(void)
             }
 
     paused = NO;
+    prev_valid = NO;
     phase = PH_READY;
-    phase_timer = ticks_from_tenths(20);
+    ready_long = (bool8)(ready_mode != RM_SHORT);
+    ready_label = ready_long;
+    phase_timer = ticks_from_tenths(ready_long ? 40 : 20);
+    if (ready_mode == RM_START) sound_play(SFX_INTRO);
+    ready_mode = RM_SHORT;
+    death_anim = NO;
+    victory_flash_on = NO;
+    victory_flashing = NO;
+    render_maze_flash(NO);
     hud_invalidate();
-    sound_play(SFX_INTRO);
+}
+
+/* ---- diagnostic : note dans GHOSTLOG.TXT un deplacement anormal d'un fantome
+   (saut de plus de 3 pixels hors tunnel et hors renaissance des yeux, ou fantome actif dans un mur) ---- */
+static int  prev_px[GHOST_COUNT], prev_py[GHOST_COUNT];
+static u8   prev_phase[GHOST_COUNT];
+
+static void log_anomaly(const char* what, u8 g, const PlayerState* p)
+{
+    FILE* f = fopen("GHOSTLOG.TXT", "a");
+    if (!f) return;
+    fprintf(f, "%s : niveau %u tick %u fantome %u phase %u->%u mode %u effraye %u pos (%d,%d)->(%d,%d) "
+               "pac (%d,%d) dir %u vague %u gommes %u\n",
+            what, (unsigned)p->level, (unsigned)world.ticks, (unsigned)g,
+            (unsigned)prev_phase[g], (unsigned)world.ghost[g]->phase, (unsigned)world.ghost[g]->mode,
+            (unsigned)world.ghost[g]->frightened, prev_px[g], prev_py[g],
+            world.ghost[g]->px(), world.ghost[g]->py(), world.pac.px(), world.pac.py(),
+            (unsigned)world.pac.dir, (unsigned)world.waves.index(), (unsigned)p->maze.dots_left);
+    fclose(f);
+}
+
+static void check_anomalies(const PlayerState* p)
+{
+    u8 g;
+    int dx, dy;
+    const Ghost* gh;
+
+    for (g = 0; g < GHOST_COUNT; g++) {
+        gh = world.ghost[g];
+        if (prev_valid) {
+            dx = gh->px() - prev_px[g]; if (dx < 0) dx = -dx;
+            dy = gh->py() - prev_py[g]; if (dy < 0) dy = -dy;
+            if (dx < 100 && (dx > 3 || dy > 3) && !(prev_phase[g] == GP_EATEN && gh->phase == GP_EXITING))
+                log_anomaly("SAUT", g, p);
+        }
+        if (gh->phase == GP_ACTIVE && gh->centered() && gh->tile_x() >= 0 && gh->tile_x() < MAZE_W &&
+            maze_is_wall(gh->tile_x(), gh->tile_y()))
+            log_anomaly("MUR", g, p);
+        prev_px[g] = gh->px();
+        prev_py[g] = gh->py();
+        prev_phase[g] = gh->phase;
+    }
+    prev_valid = YES;
 }
 
 static int play_update(void)
@@ -113,6 +183,8 @@ static int play_update(void)
 
     case PH_RUN:
         events = world.update(&p->maze, input_dir(), p->level);
+        check_anomalies(p);
+        p->fruit_flags = world.fruit.flags;
         if (events & (EV_DOT | EV_POWER)) {
             for (i = 0; i < 3; i++) p->ghost_dot_counter[i] = world.house.counter(i);
             render_erase_tile(world.pac.eat_tx, world.pac.eat_ty);
@@ -120,42 +192,79 @@ static int play_update(void)
             sound_play(world.waka_toggle ? SFX_WAKA2 : SFX_WAKA1);
             world.waka_toggle ^= 1;
         }
+        if (events & EV_FRUIT) {
+            game_add_score(world.fruit_points);
+            sound_play(SFX_EAT_FRUIT);
+        }
         if (events & EV_GHOST_EATEN) {
             game_add_score(world.eaten_points);
             sound_play(SFX_EAT_GHOST);
         }
         if (events & EV_LEVEL_CLEAR) {                   /* l'emporte sur une mort du meme tick */
             phase = PH_LEVEL_DONE;
-            phase_timer = ticks_from_tenths(20);
+            victory_ticks = 0;
             sound_stop_all();
         } else if (events & EV_DEATH) {
-            /* PROVISOIRE (phase 5d : animation, gel, pause) : une vie en moins, retour a READY */
-            sound_stop_all();
+            sound_stop_all();                            /* coupe la sirene, lance le son de mort */
             sound_play(SFX_DEATH);
-            p->lives--;
-            p->lost_life = YES;
-            if (p->lives == 0) {
-                p->playing = NO;
-                if (game_over()) return SC_GAMEOVER;
-                game_switch_player();
-                return SC_PLAY;
-            }
-            world.reset(p->level, YES, p->ghost_dot_counter);
-            phase = PH_READY;
-            phase_timer = ticks_from_tenths(20);
-            hud_invalidate();
+            phase = PH_DYING;
+            death_ticks = 0;
+            death_step = 0;
+            death_anim = NO;
         }
         break;
 
-    case PH_LEVEL_DONE:
-        if (phase_timer) phase_timer--;
-        if (phase_timer == 0) {
+    case PH_DYING: {                                     /* gel 1 s, animation 12 x 200 ms, pause 0,5 s */
+        long frames, t;
+        death_ticks++;
+        frames = (long)death_ticks * 6000L / tick_hz_x100;     /* en images a 60 Hz */
+        if (frames <= 60) break;                               /* gel : tout est fige */
+        t = frames - 61;
+        death_anim = YES;
+        death_step = (u8)(t / 12 > 11 ? 11 : t / 12);
+        if (t >= 12 * 12 + 30) {                               /* fin de l'animation + pause */
+            p->lives--;
+            p->lost_life = YES;
+            if (p->lives == 0) {                               /* plus de vie : GAME OVER */
+                p->playing = NO;
+                return SC_GAMEOVER;
+            }
+            if (game_switch_player()) {                        /* 2 joueurs : l'autre prend la main */
+                ready_mode = RM_SWITCH;
+                return SC_PLAY;
+            }
+            world.reset(p->level, YES, p->ghost_dot_counter);  /* meme joueur : vie suivante */
+            prev_valid = NO;                                   /* diagnostic : positions de depart, pas un saut */
+            phase = PH_READY;
+            ready_long = NO;
+            ready_label = NO;
+            phase_timer = ticks_from_tenths(20);
+            death_anim = NO;
+            hud_invalidate();
+        }
+        break;
+    }
+
+    case PH_LEVEL_DONE: {                                /* gel 1 s, puis murs qui clignotent 4 x (14 + 14) images */
+        long frames, t;
+        victory_ticks++;
+        frames = (long)victory_ticks * 6000L / tick_hz_x100;   /* en images a 60 Hz */
+        if (frames <= 60) break;                               /* gel : tout reste affiche */
+        world.fruit.hide();                                    /* le fruit disparait, fantomes caches (voir draw) */
+        victory_flashing = YES;
+        t = frames - 61;
+        victory_flash_on = (bool8)(((t / 14) & 1) == 0);
+        render_maze_flash(victory_flash_on);
+        if (t >= 14L * 2 * 4) {
+            render_maze_flash(NO);
+            victory_flash_on = NO;
             scene_intermission_id = intermission_after(p->level);
             p->level++;
             game_new_level(p);
             return scene_intermission_id ? SC_INTERMISSION : SC_PLAY;
         }
         break;
+    }
     }
     return SC_STAY;
 }
@@ -165,30 +274,36 @@ static void draw_hud(u16 page, PlayerState* p, u8 pi)
     char buf[16];
     u8 blink = (u8)((world.ticks >> 4) & 1);
 
-    if (p->score != hud_score || game.hiscore != hud_hi || p->level != hud_level ||
-        p->lives != hud_lives || blink != hud_blink) {
-        hud_score = p->score; hud_hi = game.hiscore; hud_level = p->level;
-        hud_lives = p->lives; hud_blink = blink;
+    if (p->score != hud_score || game.hiscore != hud_hi || blink != hud_blink) {
+        hud_score = p->score; hud_hi = game.hiscore; hud_blink = blink;
         hud_dirty[0] = hud_dirty[1] = YES;
     }
-    if (!hud_dirty[pi]) return;
-    hud_dirty[pi] = NO;
+    if (p->level != hud_level || p->lives != hud_lives) {
+        hud_level = p->level; hud_lives = p->lives;
+        hud_bar_dirty[0] = hud_bar_dirty[1] = YES;
+    }
 
-    render_panel_clip(page, 232, 70, 120, 8);
-    sprintf(buf, "%07lu", game.hiscore);
-    render_text(page, 232, 70, buf, COL_WHITE);
+    if (hud_dirty[pi]) {
+        hud_dirty[pi] = NO;
+        render_panel_clip(page, 232, 70, 120, 8);
+        sprintf(buf, "%07lu", game.hiscore);
+        render_text(page, 232, 70, buf, COL_WHITE);
 
-    render_panel_clip(page, 232, 92, 24, 8);
-    if (blink || phase == PH_READY) render_text(page, 232, 92, "1UP", COL_WHITE);
-    render_panel_clip(page, 232, 104, 120, 8);
-    sprintf(buf, "%07lu", p->score);
-    render_text(page, 232, 104, buf, COL_WHITE);
+        render_panel_clip(page, 232, 92, 24, 8);
+        if (blink || phase == PH_READY) render_text(page, 232, 92, "1UP", COL_WHITE);
+        render_panel_clip(page, 232, 104, 120, 8);
+        sprintf(buf, "%07lu", p->score);
+        render_text(page, 232, 104, buf, COL_WHITE);
+    }
+    if (hud_bar_dirty[pi]) {
+        hud_bar_dirty[pi] = NO;
+        render_panel_clip(page, 232, 140, 120, 8);
+        sprintf(buf, "%u", (unsigned)p->level);
+        render_text(page, 232, 140, buf, COL_YELLOW);
 
-    render_panel_clip(page, 232, 140, 120, 8);
-    sprintf(buf, "%u", (unsigned)p->level);
-    render_text(page, 232, 140, buf, COL_YELLOW);
-
-    render_lives(page, p->lives > 0 ? p->lives - 1 : 0);
+        render_lives(page, p->lives > 0 ? p->lives - 1 : 0);
+        render_level_indicator(page, p->level);
+    }
 }
 
 /* apparence d'un fantome : 0 normal, 1 bleu, 2 blanc (clignotement), 3 yeux */
@@ -211,6 +326,7 @@ static void play_draw(u16 page)
     Sprite s;
     u8 pi = (page == PAGE0_OFS) ? 0 : 1;
     u8 g, i, anim = (u8)((world.ticks >> 3) & 1);
+    bool8 chars_hidden;
 
     render_begin(page);
 
@@ -222,7 +338,13 @@ static void play_draw(u16 page)
             }
     }
 
-    for (g = 0; g < GHOST_COUNT; g++) {
+    if (world.fruit.active)
+        render_draw_fruit(page, level_def(p->level)->fruit, Fruit::CENTER_X + MAZE_X, Fruit::CENTER_Y + MAZE_Y);
+    if (world.fruit.score_visible)
+        render_draw_fruit_points(page, world.fruit.value, Fruit::CENTER_X + MAZE_X, Fruit::CENTER_Y + MAZE_Y);
+
+    chars_hidden = (bool8)((phase == PH_READY && ready_long && phase_timer > ticks_from_tenths(20)));
+    for (g = 0; g < GHOST_COUNT && !chars_hidden && !death_anim && !victory_flashing; g++) {
         if (world.frozen() && world.eaten_ghost == (s8)g) continue;     /* son score prend sa place */
         render_draw_ghost(page, g, ghost_kind(world.ghost[g]), world.ghost[g]->dir, anim,
                           world.ghost[g]->px() + MAZE_X,
@@ -255,19 +377,25 @@ static void play_draw(u16 page)
         render_text_cached(page, 4, MAZE_Y + MAZE_PX_H - 12, mb, COL_WHITE);
     }
 
-    if (!(world.frozen() && world.eaten_ghost >= 0)) {           /* Pac-Man disparait pendant le gel */
+    if (death_anim) {                                            /* animation de mort */
+        if (render_pac_death_sprite(death_step, &s))
+            render_draw_sprite(page, &s, world.pac.px() + MAZE_X, world.pac.py() + MAZE_Y);
+    } else if (!chars_hidden && !(world.frozen() && world.eaten_ghost >= 0)) {   /* Pac-Man disparait pendant le gel */
         render_pac_sprite(world.pac.dir, world.pac.frame(), &s);
         render_draw_sprite(page, &s, world.pac.px() + MAZE_X, world.pac.py() + MAZE_Y);
     }
 
-    if (phase == PH_READY)
+    if (phase == PH_READY) {
         render_text(page, 88, MAZE_Y + 136, "READY!", COL_YELLOW);
+        if (ready_label && phase_timer > ticks_from_tenths(20))
+            render_text(page, 72, MAZE_Y + 88, game.cur == 0 ? "PLAYER ONE" : "PLAYER TWO", COL_CYAN);
+    }
     if (paused)
         render_text(page, 88, MAZE_Y + 136, "PAUSE", COL_WHITE);
 
     draw_hud(page, p, pi);
 }
-static void play_leave(void) { sound_stop_all(); }
+static void play_leave(void) { sound_stop_all(); render_maze_flash(NO); }
 
 /* ------------------------------------------------------------ INTERMISSION */
 static void inter_enter(void) { intermission_start(scene_intermission_id); }
@@ -277,8 +405,16 @@ static void inter_leave(void) { sound_stop_all(); }
 
 /* ------------------------------------------------------------ GAME OVER */
 static u16 go_timer;
-static void go_enter(void) { go_timer = ticks_from_tenths(40); hiscore_save(); }
-static int  go_update(void) { return (--go_timer == 0) ? SC_TITLE : SC_STAY; }
+static void go_enter(void) { go_timer = ticks_from_tenths(30); hiscore_save(); }
+static int  go_update(void)
+{
+    if (--go_timer) return SC_STAY;
+    if (game_switch_player()) {                          /* 2 joueurs : l'autre continue s'il lui reste des vies */
+        ready_mode = RM_SWITCH;
+        return SC_PLAY;
+    }
+    return SC_TITLE;
+}
 static void go_draw(u16 page)
 {
     render_begin(page);
