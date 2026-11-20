@@ -17,9 +17,9 @@ const SoundDriver snd_null = {
     null_play, null_loop, null_stop, null_tick
 };
 
-/* Table des pilotes, du plus riche au plus simple (ordre de l'auto-detection).
-   Ajouter ici &snd_sblaster puis &snd_adlib quand ils existeront. */
+/* Table des pilotes, du plus riche au plus simple (ordre de l'auto-detection). */
 static const SoundDriver* drivers[] = {
+    &snd_adlib,
     &snd_speaker,
     &snd_null
 };
@@ -57,10 +57,11 @@ void sound_stop_all(void)    { cur->stop_all(); }
 void sound_tick(void)        { cur->tick(); }
 const char* sound_driver_name(void) { return cur->name; }
 
-/* La Sound Blaster gerera ses effets en DMA : sound_busy sera fourni par le pilote. */
 extern bool8 snd_speaker_busy(void);
+extern bool8 snd_adlib_busy(void);
 bool8 sound_busy(void)
 {
     if (cur == &snd_speaker) return snd_speaker_busy();
+    if (cur == &snd_adlib) return snd_adlib_busy();
     return NO;
 }

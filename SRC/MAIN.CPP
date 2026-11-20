@@ -1,6 +1,6 @@
 /* MAIN.CPP - boucle principale
  *
- * Usage : PACMAN [/T] [/D] [/S:speaker|none]
+ * Usage : PACMAN [/T] [/D] [/S:adlib|speaker|none]
  *   /T  test Mode X (phase 1), aucun asset requis
  *   /D  graphismes de debug (aussi utilises automatiquement si les assets manquent)
  *   /S: choix du pilote audio (par defaut auto)

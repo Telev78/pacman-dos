@@ -9,10 +9,9 @@
 #include <conio.h>
 #include "sound.h"
 #include "config.h"
+#include "sndseq.h"
 
-struct Note { u16 f0, f1; u8 ticks; };
-
-#include "spkdata.h"
+#include "spkdata.h"   /* definitions des tables (declarees dans SNDSEQ.H) */
 
 static const Note* const sfx_table[SFX_COUNT] = {
     0, seq_intro, seq_waka1, seq_waka2, seq_fruit, seq_ghost, seq_death, seq_life, seq_inter
