@@ -25,6 +25,7 @@ struct Assets {
     Sheet bonus;        /* 16x16, 8 colonnes : ligne 0 fruits, lignes 1..2 scores */
     Sheet font;         /* 8x8, 16 colonnes : voir font_cell() */
     Sheet life;         /* 16x16 */
+    Sheet logo;         /* 120x34 : logo, en haut du panneau (optionnel) */
 };
 
 extern Assets assets;
@@ -62,7 +63,13 @@ void render_level_indicator(u16 page, u8 level);          /* barre du bas, a dro
 void render_draw_fruit(u16 page, u8 fruit, int cx, int cy);
 void render_draw_fruit_points(u16 page, u16 value, int cx, int cy);
 /* clignotement de fin de niveau : les murs passent du bleu au blanc (une seule entree de palette) */
-void render_maze_flash(bool8 white);                   /* barre du bas : vies restantes */
+void render_maze_flash(bool8 white);
+/* ecrans hors partie */
+void render_clear_maze_cache(void);                        /* fond noir (cache du labyrinthe) */
+void render_bg_text(int x, int y, const char* s, u8 color);   /* texte fixe ecrit dans le fond, sur les deux pages */
+void render_draw_tile(u16 page, u8 cell, int x, int y);    /* gomme (1) ou super gomme (2) comme sprite */
+void render_title_screen(u16 page);                   /* ecran titre plein ecran (TITLE.DAT), lu en bandes */
+void render_panel_attract(u16 page);                   /* barre du bas : vies restantes */
 
 extern const Clip clip_maze;           /* zone labyrinthe a l'ecran */
 

@@ -12,6 +12,7 @@
 #include "sound.h"
 #include "timer.h"
 #include "intermis.h"
+#include "attract.h"
 #include "vga_modx.h"
 
 u8 scene_intermission_id = 0;
@@ -22,37 +23,109 @@ u8 scene_intermission_id = 0;
 enum ReadyMode { RM_SHORT, RM_START, RM_SWITCH };
 static u8 ready_mode = RM_SHORT;
 
+static bool8 demo_mode;                          /* la scene de jeu rejoue demo.txt (pas de son, pas de score) */
+static u16   demo_frame;
+static u16   demo_next;
+static u8    demo_dir;
+static void sfx(u8 id) { if (!demo_mode) sound_play(id); }
+
+
 /* Prepare l'affichage complet : panneau sur les deux pages, decor dans le cache,
    toutes les pages marquees "a restaurer". */
 static void prepare_view(const MazeState* m)
 {
-    render_panel(PAGE0_OFS);
-    render_panel(PAGE1_OFS);
+    if (demo_mode) { render_panel_attract(PAGE0_OFS); render_panel_attract(PAGE1_OFS); }
+    else           { render_panel(PAGE0_OFS); render_panel(PAGE1_OFS); }
     render_build_maze_cache(m);
     dirty_reset();
 }
 
-/* ------------------------------------------------------------ TITRE */
-static void title_enter(void)
+/* ------------------------------------------------------------ CADENCE 60 Hz (attente et demo)
+   L'ecran d'attente et la demo rejouent le projet .NET image par image (60 Hz) : on force la
+   frequence de jeu a 60 Hz ; la boucle principale rattrape alors le temps reel (ticks supplementaires).
+   La frequence mesuree est restauree des qu'une vraie partie commence. */
+#include "demodata.h"
+static long real_hz_x100;
+static bool8 virt60;
+static void virt60_on(void)
+{
+    if (virt60) return;
+    real_hz_x100 = tick_hz_x100;
+    tick_hz_x100 = 6000L;
+    virt60 = YES;
+}
+static void virt60_off(void)
+{
+    if (!virt60) return;
+    tick_hz_x100 = real_hz_x100;
+    virt60 = NO;
+}
+
+/* ------------------------------------------------------------ ECRAN TITRE (au lancement) */
+static u16 splash_timer;
+static bool8 splash_drawn[2];
+static void splash_enter(void)
 {
     sound_stop_all();
+    demo_mode = NO;
+    splash_timer = ticks_from_tenths(40);                       /* 4 s, ou une touche */
+    splash_drawn[0] = splash_drawn[1] = NO;
+}
+static int splash_update(void)
+{
+    if (key_pressed_edge(SC_ESC)) return SC_QUIT;
+    if (key_pressed_edge(SC_1)) { game_new(1); ready_mode = RM_START; return SC_PLAY; }
+    if (key_pressed_edge(SC_2)) { game_new(2); ready_mode = RM_START; return SC_PLAY; }
+    if (key_pressed_edge(SC_ENTER) || key_pressed_edge(SC_SPACE)) return SC_TITLE;
+    if (--splash_timer == 0) return SC_TITLE;
+    return SC_STAY;
+}
+static void splash_draw(u16 page)
+{
+    u8 pi = (page == PAGE0_OFS) ? 0 : 1;
+    if (!splash_drawn[pi]) {                                    /* l'image est fixe : une fois par page */
+        splash_drawn[pi] = YES;
+        render_title_screen(page);
+    }
+}
+static void splash_leave(void) { dirty_reset(); }
+
+/* ------------------------------------------------------------ TITRE (ecran d'attente) */
+static bool8 title_hud[2];
+static void title_enter(void)
+{
+    u16 pg;
+    sound_stop_all();
+    demo_mode = NO;
+    virt60_on();
     game_new(1);
-    prepare_view(&game.p[0].maze);
+    attract_enter();
+    for (pg = 0; pg < 2; pg++) {
+        u16 page = pg ? PAGE1_OFS : PAGE0_OFS;
+        render_panel_attract(page);
+        render_lives(page, 0);                                   /* efface le bandeau du bas */
+        render_text(page, 16, HUD_Y + 4, "1-2 JOUEURS  ESC QUITTER", COL_WHITE);
+        title_hud[pg] = NO;
+    }
 }
 static int title_update(void)
 {
     if (key_pressed_edge(SC_ESC)) return SC_QUIT;
     if (key_pressed_edge(SC_1)) { game_new(1); ready_mode = RM_START; return SC_PLAY; }
     if (key_pressed_edge(SC_2)) { game_new(2); ready_mode = RM_START; return SC_PLAY; }
+    if (attract_update()) return SC_DEMO;                       /* poursuite terminee : la demo */
     return SC_STAY;
 }
 static void title_draw(u16 page)
 {
-    render_begin(page);
-    render_text(page, 56, MAZE_Y + 100, "PAC-MAN DOS", COL_YELLOW);
-    render_text(page, 16, MAZE_Y + 124, "1 - 1 JOUEUR", COL_WHITE);
-    render_text(page, 16, MAZE_Y + 136, "2 - 2 JOUEURS", COL_WHITE);
-    render_text(page, 16, MAZE_Y + 160, "ESC - QUITTER", COL_WHITE);
+    u8 pi = (page == PAGE0_OFS) ? 0 : 1;
+    char buf[16];
+    attract_draw(page);
+    if (!title_hud[pi]) {                                        /* high score : dessine une fois par page */
+        title_hud[pi] = YES;
+        sprintf(buf, "%07lu", game.hiscore);
+        render_text(page, 264, 70, buf, COL_WHITE);
+    }
 }
 static void title_leave(void) {}
 
@@ -93,9 +166,10 @@ static void play_enter(void)
     PlayerState* p = game_player();
     int tx, ty;
 
+    if (!demo_mode) virt60_off();                   /* vraie partie : frequence mesuree */
     world.reset(p->level, p->lost_life, p->ghost_dot_counter);
     world.fruit.flags = p->fruit_flags;
-    world.fruit.seed((long)(timer_clocks() & 0x7FFFFFFFUL));
+    world.fruit.seed(demo_mode ? 1980L : (long)(timer_clocks() & 0x7FFFFFFFUL));   /* demo : graine du .NET */
     prepare_view(&p->maze);
 
     power_n = 0;                                    /* repere les super gommes pour le clignotement */
@@ -111,15 +185,19 @@ static void play_enter(void)
     prev_valid = NO;
     phase = PH_READY;
     ready_long = (bool8)(ready_mode != RM_SHORT);
-    ready_label = ready_long;
+    ready_label = (bool8)(ready_long && !demo_mode);
     phase_timer = ticks_from_tenths(ready_long ? 40 : 20);
-    if (ready_mode == RM_START) sound_play(SFX_INTRO);
+    if (ready_mode == RM_START) sfx(SFX_INTRO);
     ready_mode = RM_SHORT;
     death_anim = NO;
     victory_flash_on = NO;
     victory_flashing = NO;
     render_maze_flash(NO);
     hud_invalidate();
+    demo_frame = 0;
+    demo_next = 0;
+    demo_dir = DIR_NONE;
+    if (demo_mode) render_lives(PAGE0_OFS, 0), render_lives(PAGE1_OFS, 0);   /* bandeau du bas vide */
 }
 
 /* ---- diagnostic : note dans GHOSTLOG.TXT un deplacement anormal d'un fantome
@@ -202,7 +280,13 @@ static int play_update(void)
     u8 events, i;
 
     if (key_pressed_edge(SC_ESC)) return SC_TITLE;
-    if (key_pressed_edge(SC_P)) {
+    if (demo_mode) {                                     /* demo : 1 ou 2 lancent une partie ; les touches enregistrees pilotent Pac-Man */
+        if (key_pressed_edge(SC_1)) { game_new(1); ready_mode = RM_START; demo_mode = NO; return SC_PLAY; }
+        if (key_pressed_edge(SC_2)) { game_new(2); ready_mode = RM_START; demo_mode = NO; return SC_PLAY; }
+        while (demo_next < DEMO_COUNT && demo_entries[demo_next].frame <= demo_frame)
+            demo_dir = demo_entries[demo_next++].dir;
+        demo_frame++;
+    } else if (key_pressed_edge(SC_P)) {
         paused = (bool8)!paused;
         if (paused) sound_set_loop(LOOP_NONE);           /* silence pendant la pause ; le fond reprend au tick suivant */
     }
@@ -216,32 +300,35 @@ static int play_update(void)
         break;
 
     case PH_RUN:
-        events = world.update(&p->maze, input_dir(), p->level);
-        check_anomalies(p);
-        if (!world.frozen()) update_background(p);
+        events = world.update(&p->maze, demo_mode ? demo_dir : input_dir(), p->level);
+        if (!demo_mode) {
+            check_anomalies(p);
+            if (!world.frozen()) update_background(p);
+        }
         p->fruit_flags = world.fruit.flags;
         if (events & (EV_DOT | EV_POWER)) {
             for (i = 0; i < 3; i++) p->ghost_dot_counter[i] = world.house.counter(i);
             render_erase_tile(world.pac.eat_tx, world.pac.eat_ty);
-            game_add_score((events & EV_POWER) ? 50UL : 10UL);
-            sound_play(world.waka_toggle ? SFX_WAKA2 : SFX_WAKA1);
+            if (!demo_mode) game_add_score((events & EV_POWER) ? 50UL : 10UL);
+            sfx(world.waka_toggle ? SFX_WAKA2 : SFX_WAKA1);
             world.waka_toggle ^= 1;
         }
         if (events & EV_FRUIT) {
-            game_add_score(world.fruit_points);
-            sound_play(SFX_EAT_FRUIT);
+            if (!demo_mode) game_add_score(world.fruit_points);
+            sfx(SFX_EAT_FRUIT);
         }
         if (events & EV_GHOST_EATEN) {
-            game_add_score(world.eaten_points);
-            sound_play(SFX_EAT_GHOST);
+            if (!demo_mode) game_add_score(world.eaten_points);
+            sfx(SFX_EAT_GHOST);
         }
         if (events & EV_LEVEL_CLEAR) {                   /* l'emporte sur une mort du meme tick */
+            if (demo_mode) return SC_TITLE;              /* fin de la demo */
             phase = PH_LEVEL_DONE;
             victory_ticks = 0;
             sound_stop_all();
         } else if (events & EV_DEATH) {
             sound_stop_all();                            /* coupe la sirene, lance le son de mort */
-            sound_play(SFX_DEATH);
+            sfx(SFX_DEATH);
             phase = PH_DYING;
             death_ticks = 0;
             death_step = 0;
@@ -258,6 +345,7 @@ static int play_update(void)
         death_anim = YES;
         death_step = (u8)(t / 12 > 11 ? 11 : t / 12);
         if (t >= 12 * 12 + 30) {                               /* fin de l'animation + pause */
+            if (demo_mode) return SC_TITLE;                    /* la demo s'arrete a la premiere mort */
             p->lives--;
             p->lost_life = YES;
             if (p->lives == 0) {                               /* plus de vie : GAME OVER */
@@ -304,11 +392,14 @@ static int play_update(void)
     return SC_STAY;
 }
 
-static void draw_hud(u16 page, PlayerState* p, u8 pi)
+static void draw_hud(u16 page, PlayerState* p, u8 pi, bool8 animate)
 {
     char buf[16];
     u8 blink = (u8)((world.ticks >> 4) & 1);
+    u8 cur = game.cur;
+    bool8 show[2];
 
+    if (!animate) blink = 1;                               /* hors jeu actif (READY, GAME OVER) : etiquettes fixes */
     if (p->score != hud_score || game.hiscore != hud_hi || blink != hud_blink) {
         hud_score = p->score; hud_hi = game.hiscore; hud_blink = blink;
         hud_dirty[0] = hud_dirty[1] = YES;
@@ -322,13 +413,21 @@ static void draw_hud(u16 page, PlayerState* p, u8 pi)
         hud_dirty[pi] = NO;
         render_panel_clip(page, 232, 70, 120, 8);
         sprintf(buf, "%07lu", game.hiscore);
-        render_text(page, 232, 70, buf, COL_WHITE);
+        render_text(page, 264, 70, buf, COL_WHITE);
 
-        render_panel_clip(page, 232, 92, 24, 8);
-        if (blink || phase == PH_READY) render_text(page, 232, 92, "1UP", COL_WHITE);
+        /* 1UP a gauche, 2UP a droite (partie a 2 joueurs) ; le joueur dont c'est le tour clignote */
+        show[0] = (bool8)(cur != 0 || blink);
+        show[1] = (bool8)(game.nplayers == 2 && (cur != 1 || blink));
+        render_panel_clip(page, 232, 92, 120, 8);
+        if (show[0]) render_text(page, 232, 92, "1UP", COL_WHITE);
+        if (show[1]) render_text(page, 328, 92, "2UP", COL_WHITE);
         render_panel_clip(page, 232, 104, 120, 8);
-        sprintf(buf, "%07lu", p->score);
+        sprintf(buf, "%07lu", game.p[0].score);
         render_text(page, 232, 104, buf, COL_WHITE);
+        if (game.nplayers == 2) {
+            sprintf(buf, "%07lu", game.p[1].score);
+            render_text(page, 296, 104, buf, COL_WHITE);
+        }
     }
     if (hud_bar_dirty[pi]) {
         hud_bar_dirty[pi] = NO;
@@ -338,6 +437,17 @@ static void draw_hud(u16 page, PlayerState* p, u8 pi)
 
         render_lives(page, p->lives > 0 ? p->lives - 1 : 0);
         render_level_indicator(page, p->level);
+    }
+}
+
+/* HUD de la demo : seulement le high score (le panneau porte deja 1UP et 00) */
+static void draw_demo_hud(u16 page, u8 pi)
+{
+    char buf[16];
+    if (hud_dirty[pi]) {
+        hud_dirty[pi] = NO;
+        sprintf(buf, "%07lu", game.hiscore);
+        render_text(page, 264, 70, buf, COL_WHITE);
     }
 }
 
@@ -373,6 +483,9 @@ static void play_draw(u16 page)
             }
     }
 
+    if (demo_mode)                                       /* demo : GAME  OVER sous les personnages, comme a l'arcade */
+        render_text(page, 72, MAZE_Y + 136, "GAME  OVER", COL_RED);
+
     if (world.fruit.active)
         render_draw_fruit(page, level_def(p->level)->fruit, Fruit::CENTER_X + MAZE_X, Fruit::CENTER_Y + MAZE_Y);
     if (world.fruit.score_visible)
@@ -403,6 +516,11 @@ static void play_draw(u16 page)
         mb[n++] = ' ';
         mb[n++] = 'E';
         mb[n++] = (char)('0' + world.blinky.elroy % 10);
+        mb[n++] = ' ';
+        mb[n++] = 'D';
+        mb[n++] = (char)('0' + (p->maze.dots_left / 100) % 10);
+        mb[n++] = (char)('0' + (p->maze.dots_left / 10) % 10);
+        mb[n++] = (char)('0' + p->maze.dots_left % 10);
         mb[n] = 0;
         for (g = 0; g < GHOST_COUNT; g++) {
             if (world.ghost[g]->phase != GP_ACTIVE && world.ghost[g]->phase != GP_EATEN) continue;
@@ -420,7 +538,7 @@ static void play_draw(u16 page)
         render_draw_sprite(page, &s, world.pac.px() + MAZE_X, world.pac.py() + MAZE_Y);
     }
 
-    if (phase == PH_READY) {
+    if (phase == PH_READY && !demo_mode) {
         render_text(page, 88, MAZE_Y + 136, "READY!", COL_YELLOW);
         if (ready_label && phase_timer > ticks_from_tenths(20))
             render_text(page, 72, MAZE_Y + 88, game.cur == 0 ? "PLAYER ONE" : "PLAYER TWO", COL_CYAN);
@@ -428,9 +546,21 @@ static void play_draw(u16 page)
     if (paused)
         render_text(page, 88, MAZE_Y + 136, "PAUSE", COL_WHITE);
 
-    draw_hud(page, p, pi);
+    if (demo_mode) draw_demo_hud(page, pi);
+    else           draw_hud(page, p, pi, (bool8)(phase == PH_RUN && !paused));
 }
 static void play_leave(void) { sound_stop_all(); render_maze_flash(NO); }
+
+/* scene de jeu reelle / scene de demo : meme code, demo_mode choisit le comportement */
+static void game_enter(void) { demo_mode = NO; play_enter(); }
+static void demo_enter(void)
+{
+    demo_mode = YES;
+    virt60_on();
+    game_new(1);
+    ready_mode = RM_START;                               /* 4 s, personnages caches les 2 premieres secondes */
+    play_enter();
+}
 
 /* ------------------------------------------------------------ INTERMISSION */
 static void inter_enter(void) { intermission_start(scene_intermission_id); }
@@ -440,7 +570,7 @@ static void inter_leave(void) { sound_stop_all(); }
 
 /* ------------------------------------------------------------ GAME OVER */
 static u16 go_timer;
-static void go_enter(void) { go_timer = ticks_from_tenths(30); hiscore_save(); }
+static void go_enter(void) { go_timer = ticks_from_tenths(30); hiscore_save(); hud_invalidate(); }
 static int  go_update(void)
 {
     if (--go_timer) return SC_STAY;
@@ -452,23 +582,23 @@ static int  go_update(void)
 }
 static void go_draw(u16 page)
 {
+    u8 pi = (page == PAGE0_OFS) ? 0 : 1;
     render_begin(page);
     render_text(page, 72, MAZE_Y + 136, "GAME  OVER", COL_RED);
+    draw_hud(page, game_player(), pi, NO);                       /* scores des deux joueurs, etiquettes fixes */
 }
 static void go_leave(void) {}
 
 /* ------------------------------------------------------------ DEMO (TODO) */
-static void demo_enter(void) {}
-static int  demo_update(void) { return SC_TITLE; }
-static void demo_draw(u16 page) { render_begin(page); }
-static void demo_leave(void) {}
+
 
 static const Scene scenes[SC_COUNT - 1] = {
     { title_enter, title_update, title_draw, title_leave },   /* SC_TITLE */
-    { demo_enter,  demo_update,  demo_draw,  demo_leave  },   /* SC_DEMO */
-    { play_enter,  play_update,  play_draw,  play_leave  },   /* SC_PLAY */
+    { demo_enter,  play_update,  play_draw,  play_leave  },   /* SC_DEMO */
+    { game_enter,  play_update,  play_draw,  play_leave  },   /* SC_PLAY */
     { inter_enter, inter_update, inter_draw, inter_leave },   /* SC_INTERMISSION */
-    { go_enter,    go_update,    go_draw,    go_leave    }    /* SC_GAMEOVER */
+    { go_enter,    go_update,    go_draw,    go_leave    },   /* SC_GAMEOVER */
+    { splash_enter, splash_update, splash_draw, splash_leave } /* SC_SPLASH */
 };
 
 const Scene* scene_get(int id)

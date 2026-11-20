@@ -19,7 +19,7 @@ conversion en .DAT.  Il remplace l'ancien README.TXT.
   Dans PALETTE.PAL l'entree 0 est forcee a noir.
 - Index 1 = noir OPAQUE.  Un noir a l'interieur d'un sprite (contour, etc.)
   est donc en index 1, jamais en index 0.
-- Planches opaques (MAZE, TILES, TITLE) : aucun pixel en index 0.
+- Planches opaques (MAZE, TILES, TITLE ; LOGO a fond noir index 1) : aucun pixel en index 0.
   L'outil le signale.
 - Ajouter une couleur : l'ajouter a PALETTE.GPL (indices 14 a 31 reserves au
   jeu, 32 a 255 pour le logo et le panneau) et a CONFIG.H si elle doit
@@ -214,6 +214,16 @@ LIFE.PNG - 16x16
   Icone de vie : Pac-Man vers la gauche, bouche ouverte.  Sprite complet de
   16x16 px, utilise tel quel, sans decoupe (dessine en un bloc de 16x16).
 
-Pas encore fournie : TITLE.PNG (360x270, opaque, optionnel).  Voir le plan,
-section 4.  png2dat.py controle deja ses dimensions.
-(PANEL.PNG n'existe pas : le panneau est construit avec FONT.PNG.)
+TITLE.PNG - 360x270 (ecran titre, plein ecran, affiche au demarrage avant
+  l'attract mode)
+  Image opaque : fond noir index 1, aucun index 0.  Indices utilises : 1, 2,
+  3, 6, 8, 10, 12, 13.  Le logo occupe x 18..341, y 97..171 (centre).
+  TITLE.DAT fait 97 206 octets (> 64 Ko) : lecture ligne par ligne.
+  Attention : l'index 2 (bleu) est aussi celui des murs, dont la couleur
+  change pendant le clignotement de fin de niveau : la palette doit etre
+  restauree avant d'afficher le titre.
+
+LOGO.PNG - 120x34 (petit logo, colonne de droite avant le high score)
+  Fond noir opaque (index 1), texte jaune (index 13) ; le contenu occupe
+  x 4..114, y 5..28.  La colonne de droite fait 136 px (360-224) : 120 px
+  laisse 8 px de marge de chaque cote.

@@ -51,6 +51,7 @@ CONNUS = {
     "PANEL":  ((136, 270), None, True),
     "LIFE":   ((16, 16), 16, False),
     "INTER":  (None, 16, False),
+    "LOGO":   ((120, 34), None, False),
     "TITLE":  ((360, 270), None, True),
 }
 

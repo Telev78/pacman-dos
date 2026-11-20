@@ -13,7 +13,7 @@
 #include "pmtypes.h"
 
 enum { SC_STAY = -1, SC_TITLE = 0, SC_DEMO, SC_PLAY, SC_INTERMISSION,
-       SC_GAMEOVER, SC_QUIT, SC_COUNT };
+       SC_GAMEOVER, SC_SPLASH, SC_QUIT, SC_COUNT };
 
 struct Scene {
     void (*enter)(void);

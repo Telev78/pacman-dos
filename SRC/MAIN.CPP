@@ -91,7 +91,7 @@ int main(int argc, char** argv)
     vga_set_palette(render_palette());
     timing_calibrate();                         /* mesure la frequence reelle du vsync */
 
-    cur = SC_TITLE;
+    cur = SC_SPLASH;                           /* ecran titre, puis l'attente */
     sc = scene_get(cur);
     sc->enter();
     back = PAGE1_OFS;

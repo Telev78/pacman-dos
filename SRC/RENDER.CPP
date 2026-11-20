@@ -49,6 +49,7 @@ int render_load_assets(void)
     if (try_sheet("ASSETS\\BONUS.DAT",  &assets.bonus,  16, 16)) return 1;
     if (try_sheet("ASSETS\\FONT.DAT",   &assets.font,   8,  8))  return 1;
     if (try_sheet("ASSETS\\LIFE.DAT",   &assets.life,   16, 16)) return 1;
+    sheet_load("ASSETS\\LOGO.DAT", &assets.logo, 0, 0);       /* optionnel : sans logo, le panneau reste vide en haut */
     return 0;
 }
 
@@ -57,7 +58,7 @@ void render_free_assets(void)
     sheet_free(&assets.maze);   sheet_free(&assets.tiles);
     sheet_free(&assets.pacman); sheet_free(&assets.ghosts);
     sheet_free(&assets.bonus);  sheet_free(&assets.font);
-    sheet_free(&assets.life);
+    sheet_free(&assets.life);   sheet_free(&assets.logo);
 }
 
 const u8* render_palette(void)
@@ -125,13 +126,48 @@ void render_begin(u16 page)
     dirty_restore(pidx(page), page);
 }
 
+/* rappel des valeurs des fruits : 2 colonnes x 4 lignes sous le niveau (panneau, dessine une fois par page) */
+static void draw_fruit_legend(u16 page)
+{
+    static const u16 pts[8] = { 100, 300, 500, 700, 1000, 2000, 3000, 5000 };
+    u8 i;
+    char buf[8];
+    Sprite spr;
+
+    render_text(page, 272, 158, "BONUS", COL_WHITE);
+    for (i = 0; i < 8; i++) {
+        int x = 232 + (i >> 2) * 64;
+        int y = 172 + (i & 3) * 18;
+        sprintf(buf, "%u", (unsigned)pts[i]);
+        if (render_debug) {
+            char c[2];
+            c[0] = (char)('A' + i); c[1] = 0;
+            render_text(page, x + 4, y + 4, c, COL_ORANGE);
+        } else {
+            sheet_cell(&assets.bonus, i, &spr);
+            blit_sprite(page, BYTES_PER_LINE, x, y, &spr, &clip_screen, NO);
+        }
+        render_text(page, x + 20, y + 4, buf, COL_WHITE);
+    }
+}
+
+static void draw_logo(u16 page)
+{
+    Sprite spr;
+    if (!assets.logo.px) return;
+    sheet_cell(&assets.logo, 0, &spr);
+    blit_sprite(page, BYTES_PER_LINE, 232, 10, &spr, &clip_screen, YES);
+}
+
 void render_panel(u16 page)
 {
     if (render_debug) { dbg_panel(page); return; }
     vga_fill_rect(page, BYTES_PER_LINE, PANEL_X, 0, PANEL_W, SCREEN_H, COL_BLACK2);
-    render_text(page, 232, 58, "HIGH SCORE", COL_RED);
+    draw_logo(page);
+    render_text(page, 252, 58, "HIGH SCORE", COL_RED);          /* centre dans le panneau */
     render_text(page, 232, 92, "1UP", COL_WHITE);
     render_text(page, 232, 130, "LEVEL", COL_WHITE);
+    draw_fruit_legend(page);
 }
 
 void render_panel_clip(u16 page, int x, int y, int w, int h)
@@ -150,6 +186,7 @@ static int font_cell(char c)
     if (c == '/') return 42;
     if (c == '-') return 43;
     if (c == '"') return 44;
+    if (c >= 1 && c <= 3) return 28 + c;        /* \x01 \x02 \x03 : le sigle "PTS" (3 cases) */
     return -1;                                  /* espace et caracteres absents de la police */
 }
 
@@ -364,4 +401,93 @@ void render_maze_flash(bool8 white)
     const u8* pal = render_palette();
     u8 from = white ? COL_WHITE : COL_WALL;      /* couleur affichee a la place de l'entree COL_WALL */
     vga_set_palette_entry(COL_WALL, pal[from * 3], pal[from * 3 + 1], pal[from * 3 + 2]);
+}
+
+/* ---- ecrans hors partie : le fond (cache du labyrinthe) est noir et recoit les textes fixes ---- */
+void render_clear_maze_cache(void)
+{
+    vga_fill_rect(CACHE_MAZE_OFS, MAZE_STRIDE, 0, 0, MAZE_PX_W, MAZE_PX_H, 0);
+    dirty_reset();
+}
+
+/* ecrit un texte dans le cache (fond) : visible sur les deux pages, sans cout par image.
+   x, y : coordonnees ecran ; le texte doit tenir dans la zone du labyrinthe. */
+void render_bg_text(int x, int y, const char* s, u8 color)
+{
+    Sprite spr;
+    u8 tmp[64];
+    Clip c = { 0, 0, MAZE_PX_W, MAZE_PX_H };
+    int i, ci, x0 = x, len = (int)strlen(s);
+
+    if (render_debug) return;
+    for (; *s; s++, x += 8) {
+        ci = font_cell(*s);
+        if (ci < 0) continue;
+        sheet_cell(&assets.font, (u16)ci, &spr);
+        for (i = 0; i < 64; i++)
+            tmp[i] = spr.px[(i >> 3) * spr.stride + (i & 7)] ? color : 0;
+        spr.px = tmp;
+        spr.stride = 8;
+        blit_sprite(CACHE_MAZE_OFS, MAZE_STRIDE, x, y - MAZE_Y, &spr, &c, NO);
+    }
+    dirty_add_both(x0, y, len * 8, 8);
+}
+
+/* tuile 8x8 (0 vide, 1 gomme, 2 super gomme) dessinee comme un sprite, coin haut-gauche (x, y) */
+void render_draw_tile(u16 page, u8 cell, int x, int y)
+{
+    Sprite spr;
+    if (render_debug) return;
+    sheet_cell(&assets.tiles, cell, &spr);
+    render_draw_sprite(page, &spr, x + 4, y + 4);
+}
+
+/* panneau lateral des ecrans d'attente : high score et 1UP, sans LEVEL */
+void render_panel_attract(u16 page)
+{
+    if (render_debug) { dbg_panel(page); return; }
+    vga_fill_rect(page, BYTES_PER_LINE, PANEL_X, 0, PANEL_W, SCREEN_H, COL_BLACK2);
+    draw_logo(page);
+    render_text(page, 252, 58, "HIGH SCORE", COL_RED);          /* centre dans le panneau */
+    render_text(page, 232, 92, "1UP", COL_WHITE);
+    render_text(page, 328, 92, "2UP", COL_WHITE);                /* aligne a droite */
+    render_text(page, 232, 104, "00", COL_WHITE);
+    draw_fruit_legend(page);
+}
+
+/* ecran titre : TITLE.DAT (360x270) est lu par bandes de 8 lignes, deux demi-largeurs (un Sprite
+   ne depasse pas 255 de large) : aucune RAM supplementaire. Sans le fichier : texte de debug. */
+#define TITLE_BAND 8
+static u8 title_buf[2][180 * TITLE_BAND];
+
+void render_title_screen(u16 page)
+{
+    FILE* f;
+    char magic[2];
+    u16 w, h, y, row, k;
+    Sprite spr;
+    int ok = 0;
+
+    vga_fill_rect(page, BYTES_PER_LINE, 0, 0, SCREEN_W, SCREEN_H, COL_BLACK2);
+    f = render_debug ? 0 : fopen("ASSETS\\TITLE.DAT", "rb");
+    if (f) {
+        if (fread(magic, 1, 2, f) == 2 && magic[0] == 'P' && magic[1] == 'M' &&
+            fread(&w, 2, 1, f) == 1 && fread(&h, 2, 1, f) == 1 && w == SCREEN_W && h == SCREEN_H) ok = 1;
+        for (y = 0; ok && y < h; y += TITLE_BAND) {
+            u16 n = (u16)(h - y < TITLE_BAND ? h - y : TITLE_BAND);
+            for (row = 0; row < n; row++) {
+                if (fread(title_buf[0] + row * 180, 1, 180, f) != 180 ||
+                    fread(title_buf[1] + row * 180, 1, 180, f) != 180) { ok = 0; break; }
+            }
+            if (!ok) break;
+            for (k = 0; k < 2; k++) {
+                spr.w = 180; spr.h = (u8)n; spr.stride = 180; spr.px = title_buf[k];
+                blit_sprite(page, BYTES_PER_LINE, (int)k * 180, (int)y, &spr, &clip_screen, YES);
+            }
+        }
+        fclose(f);
+    }
+    if (!ok) {
+        render_text(page, 140, 120, "PAC-MAN DOS", COL_YELLOW);
+    }
 }

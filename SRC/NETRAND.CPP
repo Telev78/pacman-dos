@@ -50,7 +50,16 @@ u8 NetRandom::next4()
     return (u8)((r >= 536870912L) + (r >= 1073741824L) + (r >= 1610612736L));
 }
 
+/* Random.Next(lo, hi) de .NET : lo + (int)(Sample() * (hi - lo)), Sample() = raw / 2147483647.
+   Calcul entier exact de floor(raw * range / 2147483647), sans flottant ni 64 bits (range < 2^8). */
 long NetRandom::next_range(long lo, long hi_excl)
 {
-    return lo + next_raw() % (hi_excl - lo);
+    long range = hi_excl - lo;
+    long raw = next_raw();
+    long xh = ((raw >> 16) * range) + (((raw & 0xFFFFL) * range) >> 16);   /* (raw * range) >> 16 */
+    long xl = ((raw & 0xFFFFL) * range) & 0xFFFFL;                         /* bits 0..15 de raw * range */
+    long q = xh >> 15;
+    long r = ((xh & 0x7FFFL) << 16) | xl;                                  /* raw * range - q * 2^31 */
+    if (r >= 2147483648UL - (unsigned long)(q + 1)) q++;                   /* diviseur 2^31 - 1 et non 2^31 */
+    return lo + q;
 }

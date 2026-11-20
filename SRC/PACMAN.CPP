@@ -85,7 +85,7 @@ u8 Pacman::eat(MazeState* maze)
 
 u8 Pacman::update(MazeState* maze, u8 wanted_dir, u8 level, bool8 frightened)
 {
-    u8 steps, i, food = 0;
+    u8 steps, i;
     bool8 moved = NO;
 
     want_dir = wanted_dir;
@@ -96,14 +96,12 @@ u8 Pacman::update(MazeState* maze, u8 wanted_dir, u8 level, bool8 frightened)
 
     steps = pixels_to_move(speed_fp(frightened ? level_def(level)->pac_fright_speed
                                                : level_def(level)->pac_speed));
-    for (i = 0; i < steps; i++) {
+    for (i = 0; i < steps; i++) {                       /* tous les pixels du tick sont parcourus (comme .NET) ... */
         if (!step()) break;
         moved = YES;
-        food = eat(maze);
-        if (food) break;
     }
     if (moved) anim++;
-    return food;
+    return eat(maze);                                   /* ... puis la gomme de la tuile atteinte est mangee */
 }
 
 u8 Pacman::frame() const
