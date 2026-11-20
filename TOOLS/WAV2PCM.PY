@@ -5,6 +5,7 @@
 #   DOSSIER_WAV    : contient les .wav (16 bits, 48 kHz, mono ou stereo)
 #   DOSSIER_SORTIE : par defaut ASSETS\SOUNDS
 #   FREQUENCE      : Hz, par defaut 11025 (la Sound Blaster 1.x/2.0 monte a 22050 en mono)
+# Le son 'credit' n'est pas converti (le jeu ne l'utilise pas).
 # Chaque son est filtre (anti-repliement), reechantillonne, normalise a 95 % puis ecrit en .RAW (nom 8.3).
 # Les WAV ne sont jamais modifies.
 import sys, os, wave
@@ -39,6 +40,7 @@ def main():
     os.makedirs(dst, exist_ok=True); total = 0
     for fn in sorted(os.listdir(src)):
         if not fn.lower().endswith('.wav') or 'firstloop' in fn.lower(): continue
+        if fn[:-4].lower() == 'credit': continue                 # son inutilise par le jeu : non converti (gain de place sur disquette)
         key = fn[:-4].lower(); name = NAMES.get(key, key.upper().replace('-', '_')[:8])
         d, sr = load(os.path.join(src, fn)); d = resample(d, sr, rate)
         pk = np.abs(d).max(); d = d * (0.95 / pk) if pk > 0 else d

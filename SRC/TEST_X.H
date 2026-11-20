@@ -1,4 +1,4 @@
-/* TEST_X.H - test de la phase 1 : Mode X, latches, sprites, page flipping, mesures */
+/* TEST_X.H - test du mode video : Mode X, latches, sprites, page flipping, mesures */
 #ifndef PM_TEST_X_H
 #define PM_TEST_X_H
 #include "pmtypes.h"

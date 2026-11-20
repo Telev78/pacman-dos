@@ -48,9 +48,13 @@ extern const SoundDriver snd_adlib;       /* SND_ADL.CPP : OPL2, ports 388h/389h
 extern const SoundDriver snd_sblaster;    /* SND_SB.CPP : DSP/DMA, variable BLASTER, sons *.RAW */
 
 int  sound_init(const char* preferred);   /* "auto", "speaker", "adlib", "sb", "none" */
+/* coupe les sons et arrete le pilote */
 void sound_shutdown(void);
+/* joue un effet (SFX_xxx) */
 void sound_play(u8 sfx);
+/* choisit la boucle de fond (LOOP_xxx, LOOP_NONE pour le silence) ; sans effet si c'est deja elle */
 void sound_set_loop(u8 loop);
+/* coupe l'effet et la boucle de fond */
 void sound_stop_all(void);
 void sound_tick(void);                    /* a brancher sur timer_set_callback() */
 bool8 sound_busy(void);                   /* un effet est en cours (ex: attendre la fin de l'intro) */

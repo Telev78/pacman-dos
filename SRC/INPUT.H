@@ -18,6 +18,7 @@
 #define SC_RIGHT  0x4D
 #define SC_DOWN   0x50
 
+/* installe / retire le gestionnaire du clavier (INT 09h) */
 void input_init(void);
 void input_close(void);
 

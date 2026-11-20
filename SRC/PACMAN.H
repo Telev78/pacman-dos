@@ -1,4 +1,4 @@
-/* PACMAN.H - Pac-Man : deplacement, virages, gommes (regles du projet .NET de reference) */
+/* PACMAN.H - Pac-Man : deplacement, virages, gommes (regles de l'arcade) */
 #ifndef PM_PACMAN_H
 #define PM_PACMAN_H
 #include "actor.h"
@@ -20,8 +20,10 @@ public:
     u8 frame() const;       /* image de la bouche : 0 fermee, 1 demi, 2 grande */
 
 private:
+    /* virage possible dans la direction d depuis la position courante ? */
     bool8 can_turn(u8 d) const;
     bool8 step();           /* un pixel ; NO si bloque contre un mur */
+    /* mange la gomme de la tuile courante ; retourne le type mange (0 = rien) */
     u8    eat(MazeState* maze);
 };
 

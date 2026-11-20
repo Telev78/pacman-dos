@@ -1,5 +1,5 @@
 /* ATTRACT.H - ecran d'attente : presentation des fantomes, legende des points, scene de poursuite.
-   Rythme du projet .NET (images a 60 Hz) : la scene appelle attract_update() a 60 Hz virtuels
+   Rythme en images a 60 Hz : la scene appelle attract_update() a 60 Hz virtuels
    (voir scenes.cpp : tick_hz_x100 force a 6000 pendant l'attente et la demo). */
 #ifndef PM_ATTRACT_H
 #define PM_ATTRACT_H

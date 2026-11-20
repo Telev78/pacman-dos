@@ -32,6 +32,7 @@ static void opl_write(u8 reg, u8 val)
     for (i = 0; i < 35; i++) inportb(OPL_ADDR);
 }
 
+/* Remet tous les registres de la puce OPL2 a zero et fixe le mode melodique. */
 static void opl_reset(void)
 {
     u16 r;
@@ -120,12 +121,14 @@ static Voice voice[V_COUNT];
 static u8 cur_sfx = SFX_NONE;
 static u8 cur_loop = LOOP_NONE;
 
+/* Coupe la note d'une voix (key-off). */
 static void chan_keyoff(Voice* v)
 {
     if (v->keyed) { opl_write((u8)(0xB0 + v->chan), 0); v->keyed = NO; }
     v->last_hz = 0;
 }
 
+/* Programme le timbre `pat` sur le canal de la voix, avec une attenuation `att` ; ne fait rien s'il est deja charge. */
 static void load_patch(Voice* v, u8 pat, u8 att)
 {
     const Patch* p = &patches[pat];
@@ -162,6 +165,7 @@ static void chan_freq(Voice* v, u16 hz, bool8 retrigger)
     v->last_hz = hz;
 }
 
+/* Demarre une sequence de notes sur une voix avec un timbre donne. */
 static void voice_start(Voice* v, const Note* seq, u8 pat, u8 att, bool8 repeat)
 {
     if (!seq || seq->ticks == 0) { v->start = 0; chan_keyoff(v); return; }
@@ -171,6 +175,7 @@ static void voice_start(Voice* v, const Note* seq, u8 pat, u8 att, bool8 repeat)
 
 static void voice_stop(Voice* v) { v->start = 0; chan_keyoff(v); }
 
+/* Frequence de la note en cours, interpolee lineairement pour un glissando. */
 static u16 voice_hz(const Voice* v)
 {
     const Note* n = v->cur;
@@ -178,6 +183,7 @@ static u16 voice_hz(const Voice* v)
     return (u16)((long)n->f0 + ((long)n->f1 - (long)n->f0) * (long)v->pos / (long)n->ticks);
 }
 
+/* Avance d'un tick (1/120 s) : passe a la note suivante, boucle ou termine la sequence. */
 static void voice_advance(Voice* v)
 {
     v->pos++;
@@ -190,6 +196,8 @@ static void voice_advance(Voice* v)
     }
 }
 
+/* Envoie la note courante a la puce (silence si la voix est muette) ; une note fixe qui commence relance
+   l'enveloppe, un glissando continue sans claquement. */
 static void voice_output(Voice* v, bool8 muted)
 {
     u16 hz;
@@ -203,11 +211,13 @@ static void voice_output(Voice* v, bool8 muted)
     v->fresh = NO;
 }
 
+/* YES quand un effet exclusif (jingle, mort, intermission) coupe la boucle de fond. */
 static bool8 bg_muted(void)
 {
     return (bool8)(voice[V_SFX].start && sfx_exclusive[cur_sfx]);
 }
 
+/* Met a jour les trois voix (effet, seconde voix, fond) sur la puce. */
 static void output_all(void)
 {
     voice_output(&voice[V_SFX], NO);
@@ -228,6 +238,7 @@ static int adl_init(void)
     return 0;
 }
 
+/* Coupe toutes les voix et remet la puce a zero. */
 static void adl_shutdown(void)
 {
     u8 c;
@@ -235,6 +246,7 @@ static void adl_shutdown(void)
     opl_reset();
 }
 
+/* Joue un effet sonore : voix principale et, si l'effet en a une, seconde voix. */
 static void adl_play(u8 id)
 {
     if (id == SFX_NONE || id >= SFX_COUNT || !sfx_main[id].seq) return;
@@ -249,6 +261,7 @@ static void adl_play(u8 id)
     enable();
 }
 
+/* Change la boucle de fond (sans la relancer si c'est deja elle). */
 static void adl_loop(u8 loop)
 {
     if (loop >= LOOP_COUNT) loop = LOOP_NONE;
@@ -261,6 +274,7 @@ static void adl_loop(u8 loop)
     enable();
 }
 
+/* Arrete toutes les voix. */
 static void adl_stop(void)
 {
     disable();
@@ -269,6 +283,7 @@ static void adl_stop(void)
     enable();
 }
 
+/* Un tick du son (120 Hz) : fait avancer les voix et met a jour la puce. */
 static void adl_tick(void)
 {
     u8 i;
@@ -278,6 +293,7 @@ static void adl_tick(void)
     output_all();
 }
 
+/* YES tant qu'un effet est en cours (les boucles de fond ne comptent pas). */
 bool8 snd_adlib_busy(void)
 {
     return (voice[V_SFX].start || voice[V_SECOND].start) ? YES : NO;

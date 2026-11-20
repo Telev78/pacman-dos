@@ -1,0 +1,74 @@
+PAC-MAN DOS - OUTILS (dossier TOOLS)
+====================================
+
+Scripts Python 3 utilises pour fabriquer les donnees du jeu.  Aucun n'est necessaire pour
+COMPILER le projet tel quel : les fichiers qu'ils produisent (SRC\*.H et ASSETS\*) sont deja
+dans le projet.  On ne les relance que si l'on modifie une source (PNG, WAV, labyrinthe...).
+
+Lancer les scripts depuis la RACINE du projet (la ou se trouve MAKEFILE), sauf mention contraire.
+Dependances : Python 3.6+ ; numpy seulement pour WAV2SEQ.PY et WAV2PCM.PY (pip install numpy).
+
+
+png2dat.py          PNG -> .DAT  (graphismes)
+-------------------------------------------------------------------------------------------
+  Entree  : ASSETS\GRAPHICS\*.PNG (PNG indexes 8 bits) + PALETTE.GPL (palette GIMP, 14 couleurs)
+  Sortie  : un .DAT a cote de chaque PNG + PALETTE.PAL (768 octets, VGA 6 bits)
+  Usage (depuis ASSETS\GRAPHICS) :
+      python ..\..\TOOLS\png2dat.py                 convertit tous les PNG
+      python ..\..\TOOLS\png2dat.py MAZE.PNG        un seul fichier
+      python ..\..\TOOLS\png2dat.py --verifier      controle sans rien ecrire
+  Reindexe chaque pixel d'apres sa valeur RGB ; refuse une couleur absente de la palette ;
+  signale les dimensions inattendues.  Format des planches : voir ASSETS\GRAPHICS\README.TXT.
+  Apres une modification de MAZE.PNG, de MAZE.TXT ou de la palette : lancer ensuite EMBED.PY.
+
+EMBED.PY            labyrinthe, palette et decor -> code C  (donnees integrees a l'EXE)
+-------------------------------------------------------------------------------------------
+  Entree  : ASSETS\GRAPHICS\MAZE.TXT, PALETTE.PAL, MAZE.DAT
+  Sortie  : SRC\MAZEDATA.H  (grille logique 31x28)
+            SRC\PALDATA.H   (palette VGA)
+            SRC\MAZEGFX.H   (dessin du labyrinthe 224x248, compresse en RLE : ~7,5 Ko)
+  Usage   : python TOOLS\EMBED.PY ASSETS\GRAPHICS SRC
+  Ces trois donnees sont dans l'executable : MAZE.TXT, PALETTE.PAL et MAZE.DAT ne sont ni lus
+  par le jeu ni livres avec lui.  Recompiler apres l'avoir lance.
+
+WAV2PCM.PY          WAV -> .RAW  (sons de la Sound Blaster)
+-------------------------------------------------------------------------------------------
+  Entree  : les .wav de ASSETS\SOUNDS (16 bits, 48 kHz, mono ou stereo)
+  Sortie  : 16 fichiers .RAW (8 bits non signe, mono, 11025 Hz, noms 8.3), ecrits a cote des WAV
+            (le son "credit" n'est pas converti : le jeu ne l'utilise pas)
+  Usage   : python TOOLS\WAV2PCM.PY ASSETS\SOUNDS [DOSSIER_SORTIE] [FREQUENCE]
+  Les WAV ne sont jamais modifies.  Les .RAW sont lus au demarrage : si un fichier obligatoire
+  (START.RAW) manque, le jeu retombe sur l'AdLib.  Total ~206 Ko : c'est le plus gros poste
+  de la disquette 360 Ko.
+
+WAV2SEQ.PY          WAV -> tables de notes  (PC Speaker et AdLib)
+-------------------------------------------------------------------------------------------
+  Entree  : start.wav, death_0.wav, intermission.wav de ASSETS\SOUNDS
+  Sortie  : SRC\SPKDATA.H  (sequences du haut-parleur PC, partagees avec l'AdLib)
+            SRC\ADLDATA.H  (voix supplementaires de l'AdLib : jingle et intermission)
+  Usage   : python TOOLS\WAV2SEQ.PY ASSETS\SOUNDS [SRC] [--regen-inter]
+  La table seq_inter (musique d'intermission du haut-parleur, choisie a l'oreille) est conservee
+  si SPKDATA.H existe deja ; --regen-inter la regenere.  Les timbres FM ne sont pas ici :
+  ils se reglent dans SND_ADL.CPP (tableau patches[]).
+
+GENDEMO.PY          demo.txt -> SRC\DEMODATA.H  (touches de la demonstration)
+-------------------------------------------------------------------------------------------
+  Entree  : asset\demo.txt du projet .NET (frame a 60 Hz + direction)
+  Usage   : python TOOLS\GENDEMO.PY demo.txt > SRC\DEMODATA.H
+  Seulement si l'on veut une autre demonstration.
+
+MCODE\              code machine 8086 des deux boucles critiques de SRC\BLIT.CPP
+-------------------------------------------------------------------------------------------
+  PLANE.ASM   sprite transparent, un plan VGA (5 instructions par pixel)
+  LATCH.ASM   copie VRAM -> VRAM par latches (rep movsb)
+  TEST_EMU.PY simulateur 8086 : verifie les deux routines contre une reference Python
+              (3000 + 600 cas aleatoires) :  python TOOLS\MCODE\TEST_EMU.PY
+  Les routines sont assemblees avec NASM (nasm -f bin) ; leurs octets sont deja copies dans
+  BLIT.CPP.  A refaire seulement si l'on modifie un .ASM.  -DNO_MCODE dans le MAKEFILE
+  remet les boucles en C.
+
+
+Chaine complete apres modification d'un asset
+---------------------------------------------
+  graphismes : PNG -> png2dat.py -> .DAT ; si c'est MAZE.PNG/MAZE.TXT/palette : EMBED.PY ; recompiler
+  sons       : WAV -> WAV2PCM.PY -> .RAW  et  WAV -> WAV2SEQ.PY -> SPKDATA.H/ADLDATA.H ; recompiler

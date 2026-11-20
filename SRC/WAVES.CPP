@@ -2,6 +2,7 @@
 #include "waves.h"
 #include "levels.h"
 
+/* Redemarre l'alternance au debut de la premiere vague (Scatter). */
 void WaveScheduler::reset(u8 level)
 {
     index_ = 0;
@@ -9,6 +10,8 @@ void WaveScheduler::reset(u8 level)
     mode_ = GM_SCATTER;
 }
 
+/* Un tick : decompte la vague en cours (fige pendant le mode effraye). Retourne YES quand le mode change
+   entre Scatter et Chase. */
 bool8 WaveScheduler::update(u8 level, bool8 frozen)
 {
     u8 new_mode;

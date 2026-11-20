@@ -41,6 +41,7 @@ static u8 mc_latch[46] = {
    de pointeur de donnees en pointeur de fonction (ce cast fait planter BCC 3.1 : GP FAULT). */
 static McPlane mc_plane_fn;
 static McLatch mc_latch_fn;
+/* Prepare les pointeurs vers les routines en code machine (copie par memcpy : un cast direct plante BCC). */
 static void mc_init(void)
 {
     void far* p;
@@ -53,6 +54,8 @@ static void mc_init(void)
 u32 bstat_calls, bstat_area;                   /* profil : sprites dessines, pixels parcourus */
 #endif
 
+/* Copie un rectangle VRAM -> VRAM par les latches VGA (4 pixels par octet copie). Adresses en octets dans la
+   VRAM ; wbytes = largeur en octets par plan ; h = hauteur en lignes. */
 void blit_latch(u16 dst, u16 src, u16 src_stride, u16 dst_stride, u16 wbytes, u16 h)
 {
     u16 r, i;

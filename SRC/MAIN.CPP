@@ -1,7 +1,7 @@
 /* MAIN.CPP - boucle principale
  *
  * Usage : PACMAN [/T] [/D] [/S:sb|adlib|speaker|none]
- *   /T  test Mode X (phase 1), aucun asset requis
+ *   /T  test du mode video (Mode X), aucun asset requis
  *   /D  graphismes de debug (aussi utilises automatiquement si les assets manquent)
  *   /S: choix du pilote audio (par defaut auto)
  *   /SB[:FICHIER.RAW]  test de la Sound Blaster (DSP, IRQ, DMA) puis sortie
@@ -39,6 +39,7 @@ static long pf_t10(u32 clocks) { return (long)(clocks * 10UL / 1193UL); }
 static u32  tt_u, tt_d, tt_w, tt_max, tt_n, tt_ovr;
 extern u32 prof_ph[4], prof_play_frames;
 extern u32 dstat_full, dstat_rects, dstat_bytes, bstat_calls, bstat_area;
+/* (DEBUG) Ecrit le bilan du profil de la partie dans PROF.TXT : moyennes de mise a jour, de dessin et d'attente. */
 static void prof_dump(void)
 {
     FILE* f;
@@ -60,6 +61,7 @@ static void prof_dump(void)
     fprintf(f, "par image : sprites %lu, pixels parcourus %lu\n", bstat_calls / n, bstat_area / n);
     fclose(f);
 }
+/* (DEBUG) Met en forme les moyennes recentes dans deux lignes de texte, puis remet les compteurs a zero. */
 static void prof_report(void)
 {
     sprintf(prof_line1, "U%ld.%ld D%ld.%ld W%ld.%ld",
@@ -72,6 +74,7 @@ static void prof_report(void)
 }
 #endif
 
+/* Arret propre (aussi appele par atexit) : son, clavier, timer, mode video et assets, dans cet ordre. */
 static void shutdown_all(void)
 {
     if (!started) return;
@@ -83,6 +86,8 @@ static void shutdown_all(void)
     render_free_assets();
 }
 
+/* Lit la ligne de commande, initialise le materiel et les assets, puis fait tourner la boucle principale :
+   pas de temps fixe avec rattrapage (1 a 4 ticks logiques par image), dessin, puis changement de page. */
 int main(int argc, char** argv)
 {
     int i, next, err;
@@ -140,6 +145,7 @@ int main(int argc, char** argv)
     timer_init(TIMER_HZ);
     input_init();
     sound_init(snd);
+    big_free();                                  /* tampons de lecture : plus de chargement a venir */
     timer_set_callback(sound_tick);
 
     vga_init();

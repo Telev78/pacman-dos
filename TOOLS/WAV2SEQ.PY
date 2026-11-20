@@ -209,7 +209,7 @@ def main():
     if inter_text is None:                      # repli : melodie seule, une voix
         inter_text = fmt('seq_inter', voice_notes(lead, 0.05, 3))
 
-    spk = ("/* SPKDATA.H - sequences du pilote PC Speaker, GENEREES par TOOLS\\WAV2SEQ.PY a partir des WAV du projet .NET.\n"
+    spk = ("/* SPKDATA.H - sequences du pilote PC Speaker, GENEREES par TOOLS\\WAV2SEQ.PY a partir des WAV.\n"
            "   Note {f0, f1, ticks} : glissando lineaire de f0 a f1 Hz sur `ticks` ticks de 1/120 s (f0 = f1 : note fixe) ;\n"
            "   f0 = 0 : silence ; ticks = 0 : fin de sequence. Declarees dans SNDSEQ.H. Ne pas editer a la main. */\n")
     spk += fmt("seq_intro", intro) + fmt("seq_waka1", waka1) + fmt("seq_waka2", waka2) + fmt("seq_fruit", fruit)

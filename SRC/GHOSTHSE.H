@@ -1,4 +1,4 @@
-/* GHOSTHSE.H - la maison des fantomes (GhostHouse du projet .NET) :
+/* GHOSTHSE.H - la maison des fantomes (regles de l'arcade) :
    compteurs individuels, compteur global apres une mort, minuteur d'inactivite.
    Blinky n'est jamais dans la maison. */
 #ifndef PM_GHOSTHSE_H

@@ -2,11 +2,13 @@
 #include "pacman.h"
 #include "levels.h"
 
+/* YES si Pac-Man peut entrer dans la tuile (ni mur ni porte de la maison). */
 static bool8 can_enter(int tx, int ty)
 {
     return (maze_terrain(tx, ty) & (T_WALL | T_DOOR)) ? NO : YES;
 }
 
+/* Replace Pac-Man a sa position de depart, tourne vers la gauche. */
 void Pacman::reset()
 {
     x = 112L * 256L;
@@ -21,7 +23,7 @@ void Pacman::reset()
     eat_tx = eat_ty = 0;
 }
 
-/* Virage a angle droit possible ? (reference .NET)
+/* Virage a angle droit possible ?
    1. l'axe perpendiculaire doit etre centre sur le couloir (sinon pas de nouveau virage) ;
    2. l'intersection testee est la tuile du centre de Pac-Man : toute la tuile compte,
       soit 4 pixels avant le centre et 3 apres ;
@@ -66,6 +68,8 @@ bool8 Pacman::step()
     return YES;
 }
 
+/* Mange la gomme de la tuile courante (une seule fois par tuile). Retourne le type mange, et impose un arret
+   de 1 tick (gomme) ou 3 ticks (super gomme). */
 u8 Pacman::eat(MazeState* maze)
 {
     int tx = tile_x(), ty = tile_y();
@@ -83,6 +87,8 @@ u8 Pacman::eat(MazeState* maze)
     return food;
 }
 
+/* Un tick : purge l'arret, puis avance d'autant de pixels que la vitesse l'impose (virages compris) et mange
+   la gomme de la tuile atteinte. Retourne le type de gomme mangee, 0 sinon. */
 u8 Pacman::update(MazeState* maze, u8 wanted_dir, u8 level, bool8 frightened)
 {
     u8 steps, i;
@@ -96,7 +102,7 @@ u8 Pacman::update(MazeState* maze, u8 wanted_dir, u8 level, bool8 frightened)
 
     steps = pixels_to_move(speed_fp(frightened ? level_def(level)->pac_fright_speed
                                                : level_def(level)->pac_speed));
-    for (i = 0; i < steps; i++) {                       /* tous les pixels du tick sont parcourus (comme .NET) ... */
+    for (i = 0; i < steps; i++) {                       /* tous les pixels du tick sont parcourus ... */
         if (!step()) break;
         moved = YES;
     }
@@ -104,6 +110,7 @@ u8 Pacman::update(MazeState* maze, u8 wanted_dir, u8 level, bool8 frightened)
     return eat(maze);                                   /* ... puis la gomme de la tuile atteinte est mangee */
 }
 
+/* Image de la bouche (0 fermee, 1 mi-ouverte, 2 grande), qui avance avec la distance parcourue. */
 u8 Pacman::frame() const
 {
     static const u8 cycle[4] = { 0, 1, 2, 1 };

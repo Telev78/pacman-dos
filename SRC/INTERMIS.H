@@ -1,6 +1,6 @@
 /* INTERMIS.H - les 3 intermissions de l'arcade (cinematiques entre les niveaux)
  *
- * Reproduction du projet .NET (Intermission1/2/3Scene.cs, valeurs mesurees sur l'arcade) a 60 images/s :
+ * Reproduction des intermissions (valeurs mesurees sur l'arcade) a 60 images/s :
  * la scene tourne a 60 Hz virtuels (voir SCENES.CPP). Joues apres les niveaux 2 (n.1), 5 (n.2), 9, 13, 17 (n.3).
  * Les sprites propres aux scenes sont dans INTER.DAT (optionnel) ; Pac-Man et Blinky viennent de
  * PACMAN.DAT et GHOSTS.DAT.

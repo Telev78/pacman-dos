@@ -2,6 +2,7 @@
 #include "world.h"
 #include "levels.h"
 
+/* Relie les fantomes a la maison et initialise le niveau 1. */
 World::World()
 {
     ghost[GHOST_BLINKY] = &blinky;
@@ -12,6 +13,8 @@ World::World()
     reset(1, NO, 0);
 }
 
+/* Replace Pac-Man et les fantomes, remet les minuteurs a zero (graine du hasard comprise) ; apres une mort,
+   les compteurs de la maison sauvegardes sont restaures. */
 void World::reset(u8 level, bool8 after_death, const u8* saved)
 {
     u8 g;
@@ -34,6 +37,8 @@ void World::reset(u8 level, bool8 after_death, const u8* saved)
     fruit_points = 0;
 }
 
+/* Super gommes : les fantomes (sauf les yeux) deviennent bleus pour la duree du niveau et font demi-tour ;
+   aux niveaux sans mode effraye, ils font seulement demi-tour. */
 void World::start_fright(u8 level)
 {
     u8 g;
@@ -52,6 +57,7 @@ void World::start_fright(u8 level)
     }
 }
 
+/* Fin du mode effraye : tous les fantomes redeviennent normaux. */
 void World::end_fright()
 {
     u8 g;
@@ -84,6 +90,7 @@ u8 World::check_collisions()
     return 0;
 }
 
+/* Fait avancer les vagues Scatter/Chase et le minuteur du mode effraye. */
 void World::tick_timers(u8 level)
 {
     u8 g;
@@ -97,15 +104,18 @@ void World::tick_timers(u8 level)
     }
 }
 
+/* Met a jour Cruise Elroy, puis deplace chaque fantome d'un tick. */
 void World::move_ghosts(const MazeState* maze, u8 level, u8 food)
 {
     u8 g;
 
-    /* Elroy voit le nombre de gommes d'avant la gomme de ce tick (comme .NET) */
+    /* Elroy voit le nombre de gommes d'avant la gomme de ce tick */
     blinky.update_elroy((u16)(maze->dots_left + (food ? 1 : 0)), level, clyde);
     for (g = 0; g < GHOST_COUNT; g++) ghost[g]->update(*this, level);
 }
 
+/* Un tick de jeu : minuteurs, fruit, maison, Pac-Man, fantomes, effets de la gomme mangee et collisions.
+   Retourne un ensemble de drapeaux EV_* (gomme, fruit, fantome mange, mort, fin de niveau...). */
 u8 World::update(MazeState* maze, u8 wanted_dir, u8 level)
 {
     u8 food, events = 0;

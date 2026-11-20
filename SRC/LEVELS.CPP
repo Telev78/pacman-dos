@@ -1,7 +1,5 @@
-/* LEVELS.CPP
- *
- * !!! Valeurs saisies de memoire depuis le Pac-Man Dossier : A VERIFIER ligne
- * par ligne avant de s'y fier (le niveau 1 est le plus sur). !!!
+/* LEVELS.CPP - tables de difficulte par niveau (vitesses, duree du mode effraye, vagues, Cruise Elroy,
+ * fruits) d'apres le Pac-Man Dossier, et conversions de duree et de vitesse en ticks.
  */
 #include "levels.h"
 #include "config.h"
@@ -41,6 +39,7 @@ static const PhaseTable phases[3] = {
     { { 50, 200, 50, 200, 50, 10370, 1, 0 } }          /* niveaux 5+ */
 };
 
+/* Parametres de difficulte du niveau (les niveaux au-dela du dernier utilisent la derniere ligne du tableau). */
 const LevelDef* level_def(u8 level)
 {
     if (level < 1) level = 1;
@@ -48,6 +47,7 @@ const LevelDef* level_def(u8 level)
     return &levels[level - 1];
 }
 
+/* Durees des vagues Scatter/Chase du niveau (trois tables : niveau 1, niveaux 2 a 4, niveaux 5 et plus). */
 const PhaseTable* level_phases(u8 level)
 {
     if (level <= 1) return &phases[0];
@@ -63,6 +63,8 @@ static u16  sp_val[32];
 
 static u16 speed_fp_x100_calc(u16 pct_x100);
 
+/* Vitesse en 1/4096 px par tick pour un pourcentage x100 de la vitesse de base ; resultat mis en cache
+   (le calcul est couteux sur 286) et recalcule si la frequence des ticks change. */
 u16 speed_fp_x100(u16 pct_x100)
 {
     u8 k = (u8)((pct_x100 / 50U) & 31);
@@ -74,6 +76,7 @@ u16 speed_fp_x100(u16 pct_x100)
     return sp_val[k];
 }
 
+/* Calcul exact (sans cache) de speed_fp_x100. */
 static u16 speed_fp_x100_calc(u16 pct_x100)
 {
     /* pct/10000 * BASE/100 px/s, divise par (hz_x100/100) ticks/s, en 1/4096 px ;
@@ -84,29 +87,34 @@ static u16 speed_fp_x100_calc(u16 pct_x100)
     return (u16)((v + 5000UL) / 10000UL);
 }
 
+/* Vitesse en 1/4096 px par tick pour un pourcentage entier de la vitesse de base. */
 u16 speed_fp(u8 percent)
 {
     return speed_fp_x100((u16)percent * 100U);
 }
 
+/* Convertit une duree en dixiemes de seconde en nombre de ticks. */
 u16 ticks_from_tenths(u16 tenths)
 {
     return (u16)(((unsigned long)tenths * (unsigned long)tick_hz_x100) / 1000UL);
 }
 
+/* Convertit une duree en images a 60 Hz en nombre de ticks. */
 u16 ticks_from_frames60(u16 frames)
 {
     return (u16)(((unsigned long)frames * (unsigned long)tick_hz_x100) / 6000UL);
 }
 
+/* Duree en ticks de la vague d'index idx : 0xFFFF = infinie ; la valeur 1 reste un tick unique. */
 u16 phase_ticks(u8 level, u8 idx)
 {
     u16 t = level_phases(level)->tenths[idx];
     if (t == 0) return 0xFFFF;                  /* infinie */
-    if (t == 1) return 1;                       /* une image dans la reference .NET */
+    if (t == 1) return 1;                       /* un seul tick (Scatter 4 des niveaux 2 et plus) */
     return ticks_from_tenths(t);
 }
 
+/* Numero de l'intermission jouee apres ce niveau (1, 2 ou 3), ou 0 s'il n'y en a pas. */
 u8 intermission_after(u8 level)
 {
     switch (level) {

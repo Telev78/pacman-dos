@@ -13,12 +13,15 @@ static DRect list[2][MAX_DIRTY];
 static u8    count[2];
 static bool8 full[2];
 
+/* Vide les listes de rectangles sales ; les deux pages seront redessinees entierement au prochain passage. */
 void dirty_reset(void)
 {
     count[0] = count[1] = 0;
     full[0] = full[1] = YES;
 }
 
+/* Marque un rectangle a restaurer sur la page `pg` : borne au labyrinthe, aligne sur 4 pixels, fusionne
+   avec un rectangle voisin ; au-dela de la capacite, la page entiere est marquee sale. */
 void dirty_add(u8 pg, int x, int y, int w, int h)
 {
     int x1 = x + w, y1 = y + h;
@@ -39,12 +42,14 @@ void dirty_add(u8 pg, int x, int y, int w, int h)
     r->x0 = x; r->y0 = y; r->x1 = x1; r->y1 = y1;
 }
 
+/* Idem dirty_add, sur les deux pages (modification du decor, visible sur chaque page). */
 void dirty_add_both(int x, int y, int w, int h)
 {
     dirty_add(0, x, y, w, h);
     dirty_add(1, x, y, w, h);
 }
 
+/* Restaure le fond depuis le cache du labyrinthe pour tous les rectangles sales de la page, puis les vide. */
 void dirty_restore(u8 pg, u16 page_ofs)
 {
     u8 i;

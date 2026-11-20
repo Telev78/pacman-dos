@@ -41,6 +41,7 @@ int maze_load(void)
     return 0;
 }
 
+/* Remet toutes les gommes en place (nouveau niveau ou nouveau joueur). */
 void maze_state_reset(MazeState* m)
 {
     int x, y;
@@ -53,6 +54,7 @@ void maze_state_reset(MazeState* m)
     m->dots_total = m->dots_left;
 }
 
+/* Type de terrain d'une tuile (T_WALL, T_DOOR, T_TUNNEL...) ; hors labyrinthe : mur en hauteur, tunnel de cote. */
 u8 maze_terrain(int tx, int ty)
 {
     if (ty < 0 || ty >= MAZE_H) return T_WALL;
@@ -60,11 +62,13 @@ u8 maze_terrain(int tx, int ty)
     return terrain[ty][tx];
 }
 
+/* YES si la tuile est un mur. */
 bool8 maze_is_wall(int tx, int ty)
 {
     return (maze_terrain(tx, ty) & T_WALL) ? YES : NO;
 }
 
+/* Mange la gomme de la tuile : retourne FOOD_DOT, FOOD_POWER ou 0 s'il n'y avait rien. */
 u8 maze_eat(MazeState* m, int tx, int ty)
 {
     u8 f;
@@ -74,6 +78,7 @@ u8 maze_eat(MazeState* m, int tx, int ty)
     return f;
 }
 
+/* Tuile a afficher (vide, gomme ou super gomme) a cet emplacement d'apres l'etat des gommes. */
 u8 maze_gfx_tile(const MazeState* m, int tx, int ty)
 {
     u8 f = m->food[ty][tx];

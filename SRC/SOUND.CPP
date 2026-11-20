@@ -28,6 +28,8 @@ static const SoundDriver* drivers[] = {
 
 static const SoundDriver* cur = &snd_null;
 
+/* Choisit et initialise un pilote : celui demande ("sb", "adlib", "speaker", "none") ou, en "auto", le premier
+   detecte (Sound Blaster, AdLib, haut-parleur PC). Retourne 0 si un pilote reel est actif, 1 si le jeu reste muet. */
 int sound_init(const char* preferred)
 {
     unsigned i;
@@ -46,6 +48,7 @@ int sound_init(const char* preferred)
     return 1;
 }
 
+/* Coupe les sons et arrete le pilote actif. */
 void sound_shutdown(void)
 {
     if (cur != &snd_null) { cur->stop_all(); cur->shutdown(); }
@@ -61,6 +64,7 @@ const char* sound_driver_name(void) { return cur->name; }
 extern bool8 snd_speaker_busy(void);
 extern bool8 snd_adlib_busy(void);
 extern bool8 snd_sblaster_busy(void);
+/* YES tant qu'un effet est en cours de lecture (utilise pour attendre la fin d'un jingle). */
 bool8 sound_busy(void)
 {
     if (cur == &snd_speaker) return snd_speaker_busy();

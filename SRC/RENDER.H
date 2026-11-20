@@ -27,6 +27,7 @@ struct Assets {
     Sheet life;         /* 16x16 */
     Sheet logo;         /* 120x34 : logo, en haut du panneau (optionnel) */
     Sheet inter;        /* 96x80 : sprites des intermissions (optionnel) */
+    Sheet title;        /* 324x75 : logo de l'ecran titre, centre sur fond noir (cellules de 162x75) */
 };
 
 extern Assets assets;

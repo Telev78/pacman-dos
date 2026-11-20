@@ -1,6 +1,6 @@
 /* SND_SPK.CPP - pilote PC Speaker (timer 2, port 61h), une seule voix.
  *
- * Les sequences (SPKDATA.H, generees a partir des WAV du projet .NET) sont des listes de notes
+ * Les sequences (SPKDATA.H, generees a partir des fichiers WAV) sont des listes de notes
  * {f0, f1, ticks} : glissando lineaire de f0 a f1 Hz sur `ticks` ticks du timer (TIMER_HZ = 120)
  * Il y a deux lecteurs : l'effet ponctuel (prioritaire) et la boucle de fond. La boucle continue
  * d'avancer sous un effet, pour rester en phase quand elle redevient audible.
@@ -32,6 +32,7 @@ static Player bg   = { 0, 0, 0, NO };
 static u8     cur_loop = LOOP_NONE;
 static u16    last_freq = 0xFFFF;
 
+/* Coupe le haut-parleur. */
 static void speaker_off(void)
 {
     outportb(0x61, inportb(0x61) & 0xFC);
@@ -59,6 +60,7 @@ static void speaker_freq(u16 hz)
     }
 }
 
+/* Demarre la lecture d'une sequence de notes (en boucle si `repeat`). */
 static void player_start(Player* p, const Note* seq, bool8 repeat)
 {
     p->start = seq;
@@ -91,6 +93,7 @@ static bool8 player_advance(Player* p)
     return YES;
 }
 
+/* Envoie au haut-parleur la note de l'effet, a defaut celle du fond, a defaut le silence. */
 static void output(void)
 {
     if (sfx.start)      speaker_freq(player_freq(&sfx));
@@ -102,6 +105,7 @@ static int  spk_detect(void) { return 1; }
 static int  spk_init(void)   { speaker_off(); spk_on = NO; last_freq = 0xFFFF; return 0; }
 static void spk_shutdown(void) { speaker_off(); }
 
+/* Joue un effet sonore, qui masque la boucle de fond. */
 static void spk_play(u8 id)
 {
     if (id == SFX_NONE || id >= SFX_COUNT || !sfx_table[id]) return;
@@ -111,6 +115,7 @@ static void spk_play(u8 id)
     enable();
 }
 
+/* Change la boucle de fond (sans la relancer si c'est deja elle). */
 static void spk_loop(u8 loop)
 {
     if (loop >= LOOP_COUNT) loop = LOOP_NONE;
@@ -122,6 +127,7 @@ static void spk_loop(u8 loop)
     enable();
 }
 
+/* Coupe tout : effet et boucle de fond. */
 static void spk_stop(void)
 {
     disable();
@@ -132,6 +138,7 @@ static void spk_stop(void)
     enable();
 }
 
+/* Un tick du son (120 Hz) : fait avancer les deux lecteurs et met a jour la note emise. */
 static void spk_tick(void)
 {
     if (sfx.start) player_advance(&sfx);

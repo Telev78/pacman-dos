@@ -23,6 +23,7 @@ Ghost::Ghost(u8 id_, int scatter_tx, int scatter_ty,
     reset();
 }
 
+/* Replace le fantome a sa position de depart (debut de niveau ou apres une mort), en mode Scatter. */
 void Ghost::reset()
 {
     x = start_x_ * 256L;
@@ -38,6 +39,7 @@ void Ghost::reset()
     target_tx = target_ty = 0;
 }
 
+/* Autorise un fantome de la maison a en sortir. */
 void Ghost::release()
 {
     if (phase == GP_HOUSE) phase = GP_EXITING;
@@ -50,12 +52,14 @@ void Ghost::request_reverse()
     if (phase != GP_EATEN) reverse = 1;
 }
 
+/* Changement de vague Scatter/Chase : un fantome actif prend le nouveau mode, tous demandent un demi-tour. */
 void Ghost::on_wave_change(u8 new_mode)
 {
     if (phase == GP_ACTIVE) mode = new_mode;
     request_reverse();
 }
 
+/* Tuile visee : l'entree de la maison pour les yeux, son coin en Scatter, sinon la cible de poursuite. */
 void Ghost::current_target(const World& w, int* tx, int* ty) const
 {
     if (phase == GP_EATEN) { *tx = 13; *ty = HOUSE_ENTRY_ROW; return; }
@@ -122,6 +126,8 @@ u8 Ghost::choose_frightened_direction(World& w, int tx, int ty)
     return dir;                                                   /* securite : fantome coince */
 }
 
+/* Vitesse du moment en 1/4096 px par tick : maison 50 %, sortie 40 %, yeux 160 %, sinon normale ou effraye,
+   et la vitesse du tunnel l'emporte dans la zone lente. */
 u16 Ghost::speed(u8 level) const
 {
     const LevelDef* ld = level_def(level);
@@ -162,6 +168,8 @@ void Ghost::move_exiting(const World& w)
     }
 }
 
+/* Avance d'un pixel dans le labyrinthe ; au centre d'une tuile, applique le demi-tour demande ou choisit
+   la prochaine direction (aleatoire si effraye). */
 void Ghost::move_in_maze(World& w)
 {
     if (centered()) {                           /* centre de tuile : decision */
@@ -178,6 +186,7 @@ void Ghost::move_in_maze(World& w)
     wrap_tunnel();
 }
 
+/* Un tick du fantome : renaissance des yeux arrives a la maison, puis autant de pixels que la vitesse l'impose. */
 void Ghost::update(World& w, u8 level)
 {
     u8 n, i;
@@ -206,12 +215,14 @@ Blinky::Blinky() : Ghost(GHOST_BLINKY, 25, -3, 112, HOUSE_EXIT_Y, DIR_LEFT, GP_A
     suspended_ = NO;
 }
 
+/* Remet Cruise Elroy a zero ; apres une mort, il reste suspendu tant que Clyde n'est pas sorti. */
 void Blinky::reset_elroy(bool8 suspended_after_death)
 {
     elroy = 0;
     suspended_ = suspended_after_death;
 }
 
+/* Met a jour le niveau de Cruise Elroy (0, 1 ou 2) selon le nombre de gommes restantes. */
 void Blinky::update_elroy(u16 dots_left, u8 level, const Ghost& clyde)
 {
     const LevelDef* ld = level_def(level);
@@ -224,6 +235,7 @@ void Blinky::update_elroy(u16 dots_left, u8 level, const Ghost& clyde)
     else                                 elroy = 0;
 }
 
+/* Vitesse de base de Blinky : accelere avec Cruise Elroy. */
 u8 Blinky::base_speed_percent(const LevelDef* ld) const
 {
     if (elroy == 2) return ld->elroy2_speed;
@@ -231,6 +243,7 @@ u8 Blinky::base_speed_percent(const LevelDef* ld) const
     return ld->ghost_speed;
 }
 
+/* Blinky vise directement la tuile de Pac-Man. */
 void Blinky::chase_target(const World& w, int* tx, int* ty) const
 {
     *tx = w.pac.tile_x();
@@ -241,6 +254,7 @@ void Blinky::chase_target(const World& w, int* tx, int* ty) const
 
 Pinky::Pinky() : Ghost(GHOST_PINKY, 2, -3, 112, HOUSE_INSIDE_Y, DIR_DOWN, GP_HOUSE, 1) {}
 
+/* Pinky vise 4 tuiles devant Pac-Man (vers le haut : aussi 4 a gauche, bug de l'arcade). */
 void Pinky::chase_target(const World& w, int* tx, int* ty) const
 {
     *tx = w.pac.tile_x();
@@ -257,6 +271,7 @@ void Pinky::chase_target(const World& w, int* tx, int* ty) const
 
 Inky::Inky() : Ghost(GHOST_INKY, 27, 31, 96, HOUSE_INSIDE_Y, DIR_UP, GP_HOUSE, -1) {}
 
+/* Inky vise le symetrique de Blinky par rapport a un point situe 2 tuiles devant Pac-Man. */
 void Inky::chase_target(const World& w, int* tx, int* ty) const
 {
     int px = w.pac.tile_x(), py = w.pac.tile_y();
@@ -276,6 +291,7 @@ void Inky::chase_target(const World& w, int* tx, int* ty) const
 
 Clyde::Clyde() : Ghost(GHOST_CLYDE, 0, 31, 128, HOUSE_INSIDE_Y, DIR_UP, GP_HOUSE, -1) {}
 
+/* Clyde poursuit Pac-Man de loin et retourne a son coin quand il en est a moins de 8 tuiles. */
 void Clyde::chase_target(const World& w, int* tx, int* ty) const
 {
     int dx = tile_x() - w.pac.tile_x();

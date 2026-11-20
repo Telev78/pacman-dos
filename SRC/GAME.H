@@ -41,6 +41,7 @@ bool8 game_switch_player(void);              /* passe au joueur suivant encore e
                                                 retourne YES si le joueur a change */
 bool8 game_over(void);                       /* plus aucun joueur en jeu */
 void hiscore_load(void);
+/* ecrit le high score dans HISCORE.DAT */
 void hiscore_save(void);
 
 #endif

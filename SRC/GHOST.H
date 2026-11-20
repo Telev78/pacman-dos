@@ -1,4 +1,4 @@
-/* GHOST.H - les 4 fantomes (regles du projet .NET de reference)
+/* GHOST.H - les 4 fantomes (regles de l'arcade)
  *
  * Ghost porte tout ce qui est commun (decision aux intersections, vitesse, maison,
  * sortie) ; chaque sous-classe ne definit que sa facon de viser Pac-Man en Chase.
@@ -57,10 +57,15 @@ private:
     s8   start_bob_;
 
     u16  speed(u8 level) const;                 /* 1/4096 px par tick */
+    /* choix de la prochaine direction vers la cible, au centre d'une tuile (hors demi-tour) */
     u8   choose_direction(const World& w, int tx, int ty);
+    /* choix de la direction d'un fantome effraye : tirage au hasard parmi les directions possibles */
     u8   choose_frightened_direction(World& w, int tx, int ty);
+    /* va-et-vient de haut en bas dans la maison */
     void move_in_house();
+    /* sortie de la maison : recentrage en x, puis montee jusqu'a la porte */
     void move_exiting(const World& w);
+    /* un pixel dans le labyrinthe, avec decision de direction au centre des tuiles */
     void move_in_maze(World& w);
 };
 
@@ -71,6 +76,7 @@ public:
     u8 elroy;               /* 0, 1 ou 2 : niveau de Cruise Elroy */
 
     Blinky();
+    /* remet Cruise Elroy a zero (suspendu apres une mort tant que Clyde n'est pas sorti) */
     void reset_elroy(bool8 suspended_after_death);
     /* a appeler chaque tick : seuils de gommes ; suspendu apres une mort tant que Clyde est dans la maison */
     void update_elroy(u16 dots_left, u8 level, const Ghost& clyde);
@@ -78,7 +84,9 @@ public:
     virtual void chase_target(const World& w, int* tx, int* ty) const;     /* Pac-Man lui-meme */
 
 protected:
+    /* Cruise Elroy poursuit Pac-Man meme pendant les vagues Scatter */
     virtual bool8 ignores_scatter() const { return (bool8)(elroy > 0); }
+    /* vitesse de base accrue par Cruise Elroy */
     virtual u8 base_speed_percent(const LevelDef* ld) const;
 
 private:

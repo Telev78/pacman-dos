@@ -38,7 +38,7 @@
    avec le test /T, puis a reporter ici). */
 #define TICK_HZ_X100    5600L   /* valeur par defaut ; mesuree au demarrage (TIMER.CPP) */
 #define ARCADE_HZ_X100  6060L
-#define BASE_SPEED_X100 7500L   /* vitesse 100% : 75.00 pixels/s (1,25 px x 60, comme le projet .NET) */
+#define BASE_SPEED_X100 7500L   /* vitesse 100% : 75.00 pixels/s (1,25 px x 60) */
 
 /* Frequence du timer materiel (INT 08h) : sert au son, independant du video */
 #define TIMER_HZ        120

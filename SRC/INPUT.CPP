@@ -10,6 +10,7 @@ static volatile u8 last_dir = DIR_NONE;
 static volatile bool8 ext_prefix = NO;
 static bool8 installed = NO;
 
+/* Direction correspondant a un code de touche fleche (DIR_NONE sinon). */
 static u8 dir_of(u8 scan)
 {
     switch (scan) {
@@ -21,6 +22,8 @@ static u8 dir_of(u8 scan)
     return DIR_NONE;
 }
 
+/* Interruption clavier (INT 09h) : tient a jour l'etat des touches (prefixe E0 compris) et les fronts de
+   pression, memorise la derniere fleche pressee, puis envoie l'EOI au PIC. */
 static void interrupt key_isr(...)
 {
     u8 code = inportb(0x60);
@@ -44,6 +47,7 @@ static void interrupt key_isr(...)
     outportb(0x20, 0x20);              /* EOI ; on ne chaine pas le BIOS */
 }
 
+/* Installe le gestionnaire du clavier. */
 void input_init(void)
 {
     int i;
@@ -56,6 +60,7 @@ void input_init(void)
     installed = YES;
 }
 
+/* Restaure le gestionnaire du clavier d'origine. */
 void input_close(void)
 {
     if (!installed) return;
@@ -68,6 +73,7 @@ void input_close(void)
 bool8 key_down(u8 scancode)     { return keys[scancode & 0x7F]; }
 bool8 key_down_ext(u8 scancode) { return keys[128 + (scancode & 0x7F)]; }
 
+/* YES si une touche est enfoncee. */
 bool8 key_any(void)
 {
     int i;
@@ -75,6 +81,7 @@ bool8 key_any(void)
     return NO;
 }
 
+/* YES une seule fois par pression de la touche (le front est consomme). */
 bool8 key_pressed_edge(u8 scancode)
 {
     bool8 e = edges[scancode & 0x7F] | edges[128 + (scancode & 0x7F)];
@@ -83,6 +90,7 @@ bool8 key_pressed_edge(u8 scancode)
     return e;
 }
 
+/* YES si la fleche de la direction `d` est maintenue (pave des fleches ou pave numerique). */
 static bool8 dir_held(u8 d)
 {
     u8 sc = (d == DIR_UP) ? SC_UP : (d == DIR_DOWN) ? SC_DOWN :
@@ -90,6 +98,8 @@ static bool8 dir_held(u8 d)
     return key_down(sc) || key_down_ext(sc);
 }
 
+/* Direction demandee par le joueur : la derniere fleche pressee si elle est encore maintenue, sinon la
+   premiere fleche maintenue, sinon DIR_NONE. */
 u8 input_dir(void)
 {
     u8 d;

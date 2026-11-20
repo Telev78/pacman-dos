@@ -2,6 +2,7 @@
 #include "fruit.h"
 #include "levels.h"
 
+/* Fruit inactif et cache. */
 Fruit::Fruit()
 {
     flags = 0;
@@ -11,6 +12,7 @@ Fruit::Fruit()
     rng.seed(1);
 }
 
+/* Fait apparaitre le fruit du niveau pour 9 a 10 secondes (duree tiree au hasard). */
 void Fruit::spawn(u8 level)
 {
     active = YES;
@@ -18,6 +20,8 @@ void Fruit::spawn(u8 level)
     value = level_def(level)->fruit_points;
 }
 
+/* Un tick : declenche l'apparition aux seuils de gommes (70 et 170), gere le temps restant et le score
+   affiche apres capture. Retourne les points gagnes (0 si Pac-Man n'a rien mange). */
 u16 Fruit::update(u8 level, u16 dots_eaten, int pac_tx, int pac_ty)
 {
     u16 points = 0;

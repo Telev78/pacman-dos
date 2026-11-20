@@ -1,4 +1,4 @@
-/* ATTRACT.CPP - attract mode (AttractScreen.cs + ChaseScene.cs du projet .NET) */
+/* ATTRACT.CPP - ecran d'attente : presentation des fantomes (noms et surnoms), legende des points, poursuite */
 #include <string.h>
 #include "attract.h"
 #include "config.h"
@@ -6,7 +6,7 @@
 #include "dirty.h"
 #include "ghost.h"
 
-/* ---- chronologie en images a 60 Hz (mesuree sur une video de l'arcade, voir AttractScreen.cs) ---- */
+/* ---- chronologie en images a 60 Hz (mesuree sur une video de l'arcade) ---- */
 #define TITLE_FRAME     2
 #define NAME_DELAY      60
 #define NICK_DELAY      90
@@ -55,6 +55,7 @@ static bool8 energizer_eaten, finished;
 
 static bool8 energizer_on(u16 f) { return (bool8)((((long)f * 3 / 32) & 1) == 0); }
 
+/* Prepare la scene de poursuite : Pac-Man entre par la droite, poursuivi par les quatre fantomes. */
 static void chase_start(void)
 {
     u8 i;
@@ -76,12 +77,15 @@ static void chase_start(void)
     }
 }
 
+/* Fait avancer les quatre fantomes vers la droite a la vitesse des fantomes effrayes. */
 static void move_ghosts_right(void)
 {
     u8 i;
     for (i = 0; i < 4; i++) gx[i] += FRIGHT_SPEED;
 }
 
+/* Un tick de la poursuite : Pac-Man fuit vers la gauche, mange la super gomme, fait demi-tour puis
+   mange les quatre fantomes bleus (200 a 1600 points, avec un gel apres chaque capture). */
 static void chase_update(void)
 {
     u8 i;
@@ -142,6 +146,8 @@ void attract_enter(void)
     render_clear_maze_cache();                  /* fond noir, les textes sont ecrits dans le cache a leur apparition */
 }
 
+/* Un tick (60 Hz virtuels) de l'ecran d'attente : ecrit les textes aux images prevues, lance la poursuite.
+   Retourne YES quand la sequence est terminee. */
 bool8 attract_update(void)
 {
     u8 i;
@@ -171,6 +177,7 @@ bool8 attract_update(void)
     return NO;
 }
 
+/* Dessine l'image courante de l'ecran d'attente sur `page` : fantomes presentes, super gommes, poursuite. */
 void attract_draw(u16 page)
 {
     u8 i;

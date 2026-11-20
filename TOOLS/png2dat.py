@@ -24,7 +24,7 @@ d'octets, sans structure) :
     offset 4   2 octets   hauteur  (u16)
     offset 6   L*H octets indices de palette, ligne par ligne, haut en bas
 
-    Attention : 360x270 = 97 200 octets > 64 Ko.  Lire ligne par ligne.
+    Attention : une planche de plus de 64 Ko ne se lit pas d'un bloc (pointeur far limite a 64 Ko).
 
 Format PALETTE.PAL : 768 octets = 256 entrees RVB, valeurs VGA 6 bits
 (0..63) arrondies : (v*63+127)//255.  L'entree 0 (transparent) est forcee
@@ -52,7 +52,7 @@ CONNUS = {
     "LIFE":   ((16, 16), 16, False),
     "INTER":  (None, 16, False),
     "LOGO":   ((120, 34), None, False),
-    "TITLE":  ((360, 270), None, True),
+    "TITLE":  ((324, 75), None, True),
 }
 
 

@@ -40,9 +40,10 @@ public:
         return n;
     }
 
+    /* avance d'un pixel dans la direction courante */
     void move_one_pixel() { x += dir_dx(dir) * 256L; y += dir_dy(dir) * 256L; }
 
-    /* tunnel (regle du projet .NET) : sorti a gauche en x = -12 -> reapparait en 236 ;
+    /* tunnel : sorti a gauche en x = -12 -> reapparait en 236 ;
        sorti a droite en x = 244 -> reapparait en -4 */
     void wrap_tunnel()
     {

@@ -1,43 +1,56 @@
 # MAKEFILE - PACMAN (Borland MAKE 3.x, Borland C++ 3.1)
-# Usage : make
 #
-# -ml   modele Large      -3 386
-# -O2   vitesse           -f-  pas de virgule flottante (detecte les oublis)
-# -w    tous les avertissements    -v  infos de debug (Turbo Debugger)
+# Usage (depuis la racine du projet, sous DOS / DOSBox) :
+#   make               build RELEASE : compile, puis copie les assets dans BUILD
+#   make -DDEBUG       build DEBUG   : ajoute le profil (PROF.TXT), la touche I (intermissions), etc.
+#   make deploy        copie seulement les assets dans BUILD (sans recompiler)
+#   make clean         efface les .OBJ et l'executable
+#
+# Prerequis : les dossiers OBJ et BUILD doivent exister.
+#
+# Options du compilateur :
+#   -ml    modele memoire Large (code et donnees far)
+#   -2     jeu d'instructions 286 (JAMAIS -3 : le code 386 plante sur un 286)
+#   -O2    optimisation vitesse
+#   -G     favorise la vitesse a la taille
+#   -Z     optimisation de l'usage des registres
+#   -d     fusionne les chaines identiques
+#   -N-    pas de test de debordement de pile (obligatoire pour les routines interrupt)
+#   -DDEBUG  active le code de test et de profil (build DEBUG seulement)
 
 # Chemins du projet
 SRC_DIR   = .\src
 BUILD_DIR = .\build
 OBJ_DIR   = .\OBJ
-EXE		  = PACMAN.EXE
+GFX_DIR   = .\ASSETS\GRAPHICS
+SND_DIR   = .\ASSETS\SOUNDS
+EXE       = PACMAN.EXE
 
 # Chemins Borland C++ 3.1
 BC_PATH  = C:\BORLANDC
 INCLUDES = -I$(BC_PATH)\INCLUDE -I$(SRC_DIR)
 LIBS     = -L$(BC_PATH)\LIB
-BGI      = $(BC_PATH)\BGI
 CC       = bcc
 
-
-# Indique à Borland Make où chercher les fichiers sources .cpp
+# Borland Make cherche les .cpp dans SRC_DIR ; .autodepend recompile les .cpp dont un .h a change
 .path.cpp = $(SRC_DIR)
 .autodepend
 
-# Par défaut, si DEBUG n'est pas défini, on est en Release
+# Release par defaut ; DEBUG si l'on lance : make -DDEBUG
 !ifdef DEBUG
-CFLAGS = -ml -2 -O2 -G -Z -d -N- -DDEBUG $(INCLUDES) 
+CFLAGS = -ml -2 -O2 -G -Z -d -N- -DDEBUG $(INCLUDES)
 !else
-CFLAGS = -ml -2 -O2 -G -Z -d -N- $(INCLUDES)   
+CFLAGS = -ml -2 -O2 -G -Z -d -N- $(INCLUDES)
 !endif
 
 TARGET = $(BUILD_DIR)\$(EXE)
 
-# Fichiers objets générés dans le dossier build
+# Fichiers objets (generes dans OBJ_DIR) : ajouter ici tout nouveau .CPP
 BUILD_OBJS = $(OBJ_DIR)\MAIN.OBJ \
- 			$(OBJ_DIR)\VGA_MODX.OBJ \
+			$(OBJ_DIR)\VGA_MODX.OBJ \
 			$(OBJ_DIR)\BLIT.OBJ \
 			$(OBJ_DIR)\TIMER.OBJ \
-			$(OBJ_DIR)\INPUT.OBJ  \
+			$(OBJ_DIR)\INPUT.OBJ \
 			$(OBJ_DIR)\ASSETS.OBJ \
 			$(OBJ_DIR)\RENDER.OBJ \
 			$(OBJ_DIR)\MAZE.OBJ \
@@ -61,21 +74,39 @@ BUILD_OBJS = $(OBJ_DIR)\MAIN.OBJ \
 			$(OBJ_DIR)\SB_TEST.OBJ \
 			$(OBJ_DIR)\SND_SB.OBJ \
 			$(OBJ_DIR)\PATHS.OBJ \
-			$(OBJ_DIR)\TEST_X.OBJ 
+			$(OBJ_DIR)\TEST_X.OBJ
 
-# 1. RÈGLE DE LIAISON FINALE
+# Cible par defaut : l'executable, puis les assets a cote de lui
+all: $(TARGET) deploy
+
+# 1. Edition de liens finale
 $(TARGET): $(BUILD_OBJS)
 	$(CC) $(CFLAGS) $(LIBS) -e$(TARGET) @&&|
 $(BUILD_OBJS)
 |
 
-
-# 2. RÈGLE GÉNÉRIQUE DE COMPILATION (.cpp -> .obj dans BUILD_DIR)
+# 2. Compilation generique (.cpp -> .obj dans OBJ_DIR)
 .cpp.obj:
 	$(CC) $(CFLAGS) -n$(OBJ_DIR) -c $<
 
-# Nettoyage complet
+# 3. Copie des assets a cote de l'executable (le jeu les cherche dans son propre dossier).
+#    MAZE.DAT n'est volontairement pas copie : le decor est integre au code (SRC\MAZEGFX.H).
+#    HISCORE.DAT est cree par le jeu. La cible ne s'appelle pas "assets" : ce nom est celui d'un
+#    dossier, que Make prendrait pour un fichier a jour et ne ferait rien.
+deploy:
+	copy $(GFX_DIR)\TILES.DAT  $(BUILD_DIR) > nul
+	copy $(GFX_DIR)\PACMAN.DAT $(BUILD_DIR) > nul
+	copy $(GFX_DIR)\GHOSTS.DAT $(BUILD_DIR) > nul
+	copy $(GFX_DIR)\BONUS.DAT  $(BUILD_DIR) > nul
+	copy $(GFX_DIR)\FONT.DAT   $(BUILD_DIR) > nul
+	copy $(GFX_DIR)\LIFE.DAT   $(BUILD_DIR) > nul
+	copy $(GFX_DIR)\TITLE.DAT  $(BUILD_DIR) > nul
+	copy $(GFX_DIR)\INTER.DAT  $(BUILD_DIR) > nul
+	copy $(GFX_DIR)\LOGO.DAT   $(BUILD_DIR) > nul
+	copy $(SND_DIR)\*.RAW      $(BUILD_DIR) > nul
+
+# Nettoyage (les assets copies et HISCORE.DAT restent dans BUILD)
 clean:
 	del $(OBJ_DIR)\*.obj
 	del $(TARGET)
-	del $(BUILD_DIR)\log.txt	
+	del $(BUILD_DIR)\log.txt

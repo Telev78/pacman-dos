@@ -18,6 +18,7 @@ static void setcol(u8 i, int r, int g, int b)
     pal[i * 3 + 2] = (u8)((b * 63) / 255);
 }
 
+/* Recupere la police 8x8 du BIOS (INT 10h, AX = 1130h) dans font8[]. */
 static void load_bios_font(void)
 {
     struct REGPACK r;
@@ -34,6 +35,7 @@ static void load_bios_font(void)
             font8[i][j] = p[i * 8 + j];
 }
 
+/* Dessine dans `d` (16x16) un Pac-Man de debug tourne vers `dir`, avec la bouche fermee, a demi ou grande ouverte. */
 static void make_pac(u8* d, u8 dir, u8 frame)
 {
     int x, y, dx, dy, dot, perp;
@@ -100,6 +102,7 @@ static void make_ghost(u8* d, u8 body, u8 eyecol, u8 frame, u8 dir, u8 kind)
     }
 }
 
+/* Initialise les graphismes de debug : police, palette et sprites generes par le code (sans fichier .DAT). */
 void dbg_init(void)
 {
     u8 g, f, dir;
@@ -138,16 +141,19 @@ void dbg_init(void)
 
 const u8* dbg_palette(void) { return pal; }
 
+/* Decrit un sprite de debug 16x16 pointant sur `px`. */
 static void fill_sprite(Sprite* out, const u8* px)
 {
     out->w = 16; out->h = 16; out->stride = 16; out->px = px;
 }
 
+/* Sprite de debug de Pac-Man pour une direction et une image de la bouche. */
 void dbg_pac_sprite(u8 dir, u8 frame, Sprite* out)
 {
     fill_sprite(out, pac_spr[dir * 3 + frame]);
 }
 
+/* Sprite de debug d'un fantome : kind 0 = normal, 1 = effraye bleu, 2 = effraye blanc, 3 = yeux. */
 void dbg_ghost_sprite(u8 ghost, u8 kind, u8 dir, u8 frame, Sprite* out)
 {
     u8 idx;
@@ -158,11 +164,13 @@ void dbg_ghost_sprite(u8 ghost, u8 kind, u8 dir, u8 frame, Sprite* out)
     fill_sprite(out, ghost_spr[idx]);
 }
 
+/* Efface une tuile (gomme mangee) dans le cache du labyrinthe de debug. */
 void dbg_erase_tile(int tx, int ty)
 {
     vga_fill_rect(CACHE_MAZE_OFS, MAZE_STRIDE, tx * 8, ty * 8, 8, 8, 0);
 }
 
+/* Dessine le labyrinthe de debug (murs, porte, gommes) dans le cache VRAM d'apres l'etat logique `m`. */
 void dbg_build_maze_cache(const MazeState* m)
 {
     int tx, ty, x, y;
@@ -196,6 +204,7 @@ void dbg_build_maze_cache(const MazeState* m)
         }
 }
 
+/* Dessine le panneau lateral de debug (libelles HIGH SCORE, 1UP, LEVEL). */
 void dbg_panel(u16 page)
 {
     vga_fill_rect(page, BYTES_PER_LINE, PANEL_X, 0, PANEL_W, SCREEN_H, COL_PANEL);
@@ -207,6 +216,7 @@ void dbg_panel(u16 page)
     dbg_text(page, 232, 20, "mode debug", COL_GREY, COL_PANEL);
 }
 
+/* Ecrit du texte avec la police du BIOS ; bg = 0xFF pour un fond transparent. */
 void dbg_text(u16 page, int x, int y, const char* s, u8 fg, u8 bg)
 {
     Sprite spr;

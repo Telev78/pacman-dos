@@ -1,7 +1,7 @@
-/* SPKDATA.H - sequences du pilote PC Speaker, GENEREES a partir des fichiers WAV du projet .NET
+/* SPKDATA.H - sequences du pilote PC Speaker, GENEREES a partir des fichiers WAV
    (suivi de la hauteur dominante, 1 note par tick a 120 Hz, puis segments lineaires).
    Note {f0, f1, ticks} : glissando lineaire de f0 a f1 Hz sur `ticks` ticks (f0 = f1 : note fixe) ;
-   f0 = 0 : silence ; ticks = 0 : fin de sequence. Ne pas editer a la main : voir TESTS/GENSND.PY. */
+   f0 = 0 : silence ; ticks = 0 : fin de sequence. Ne pas editer a la main : voir TOOLS\WAV2SEQ.PY. */
 const Note seq_intro[] = {
     {539,539,7}, {0,0,7}, {1072,1072,9}, {0,0,7}, {797,797,9}, {0,0,7}, {683,683,9}, {0,0,7},
     {1075,1075,8}, {812,812,9}, {0,0,14}, {677,677,18}, {0,0,14}, {571,571,9}, {0,0,7},

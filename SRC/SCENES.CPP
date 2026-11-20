@@ -1,4 +1,4 @@
-/* SCENES.CPP - titre, jeu (Pac-Man + fantomes phase 5a), intermission, game over */
+/* SCENES.CPP - scenes du jeu : ecran titre, attente, jeu, demo, intermissions, game over */
 #include <stdio.h>
 #include <string.h>
 #include "scenes.h"
@@ -43,12 +43,13 @@ static void prepare_view(const MazeState* m)
 }
 
 /* ------------------------------------------------------------ CADENCE 60 Hz (attente et demo)
-   L'ecran d'attente et la demo rejouent le projet .NET image par image (60 Hz) : on force la
+   L'ecran d'attente, la demo et les intermissions sont calees sur 60 images/s : on force la
    frequence de jeu a 60 Hz ; la boucle principale rattrape alors le temps reel (ticks supplementaires).
    La frequence mesuree est restauree des qu'une vraie partie commence. */
 #include "demodata.h"
 static long real_hz_x100;
 static bool8 virt60;
+/* Force la frequence logique a 60 Hz (attente, demo, intermissions : animations calees sur 60 images/s). */
 static void virt60_on(void)
 {
     if (virt60) return;
@@ -56,6 +57,7 @@ static void virt60_on(void)
     tick_hz_x100 = 6000L;
     virt60 = YES;
 }
+/* Restaure la frequence de rafraichissement mesuree (vraie partie). */
 static void virt60_off(void)
 {
     if (!virt60) return;
@@ -70,6 +72,7 @@ static int inter_test_start(void);               /* mode test des intermissions 
 /* ------------------------------------------------------------ ECRAN TITRE (au lancement) */
 static u16 splash_timer;
 static bool8 splash_drawn[2];
+/* Entree dans l'ecran titre : silence, minuteur de 4 secondes. */
 static void splash_enter(void)
 {
     sound_stop_all();
@@ -77,6 +80,7 @@ static void splash_enter(void)
     splash_timer = ticks_from_tenths(40);                       /* 4 s, ou une touche */
     splash_drawn[0] = splash_drawn[1] = NO;
 }
+/* Ecran titre : 1 / 2 lancent une partie, Entree ou Espace passent a l'attente, Echap quitte ; sinon fin du minuteur. */
 static int splash_update(void)
 {
     if (key_pressed_edge(SC_ESC)) return SC_QUIT;
@@ -89,6 +93,7 @@ static int splash_update(void)
     if (--splash_timer == 0) return SC_TITLE;
     return SC_STAY;
 }
+/* Dessine le logo une seule fois par page (l'image est fixe). */
 static void splash_draw(u16 page)
 {
     u8 pi = (page == PAGE0_OFS) ? 0 : 1;
@@ -101,6 +106,7 @@ static void splash_leave(void) { dirty_reset(); }
 
 /* ------------------------------------------------------------ TITRE (ecran d'attente) */
 static bool8 title_hud[2];
+/* Entree dans l'ecran d'attente : prepare la sequence de presentation et dessine le panneau sur les deux pages. */
 static void title_enter(void)
 {
     u16 pg;
@@ -117,6 +123,7 @@ static void title_enter(void)
         title_hud[pg] = NO;
     }
 }
+/* Ecran d'attente : 1 / 2 lancent une partie, Echap quitte ; a la fin de la poursuite, passe a la demo. */
 static int title_update(void)
 {
     if (key_pressed_edge(SC_ESC)) return SC_QUIT;
@@ -128,6 +135,7 @@ static int title_update(void)
     if (attract_update()) return SC_DEMO;                       /* poursuite terminee : la demo */
     return SC_STAY;
 }
+/* Dessine l'image de l'ecran d'attente ; le high score n'est ecrit qu'une fois par page. */
 static void title_draw(u16 page)
 {
     u8 pi = (page == PAGE0_OFS) ? 0 : 1;
@@ -181,6 +189,7 @@ static bool8 hud_bar_dirty[2];                   /* niveau, vies, indicateur de 
 enum { HF_HI, HF_1UP, HF_2UP, HF_SC1, HF_SC2, HF_COUNT };
 static char hud_shown[2][HF_COUNT][9];
 
+/* Ecrit un champ de texte du panneau en ne redessinant que les caracteres qui ont change (champ `f`, page `pi`). */
 static void hud_field(u16 page, u8 pi, u8 f, int x, int y, const char* s, u8 color)
 {
     char* shown = hud_shown[pi][f];
@@ -198,6 +207,7 @@ static void hud_field(u16 page, u8 pi, u8 f, int x, int y, const char* s, u8 col
     }
 }
 
+/* Force le redessin complet du panneau et du bandeau du bas au prochain passage. */
 static void hud_invalidate(void)
 {
     memset(hud_shown, 1, sizeof(hud_shown));         /* rien n'est suppose affiche : tout est redessine */
@@ -206,6 +216,7 @@ static void hud_invalidate(void)
     hud_score = 0xFFFFFFFFUL;
 }
 
+/* Entree dans le jeu : prepare le niveau du joueur courant (monde, fruit, labyrinthe, super gommes) et le READY. */
 static void play_enter(void)
 {
     PlayerState* p = game_player();
@@ -214,7 +225,7 @@ static void play_enter(void)
     if (!demo_mode) virt60_off();                   /* vraie partie : frequence mesuree */
     world.reset(p->level, p->lost_life, p->ghost_dot_counter);
     world.fruit.flags = p->fruit_flags;
-    world.fruit.seed(demo_mode ? 1980L : (long)(timer_clocks() & 0x7FFFFFFFUL));   /* demo : graine du .NET */
+    world.fruit.seed(demo_mode ? 1980L : (long)(timer_clocks() & 0x7FFFFFFFUL));   /* demo : graine fixe, pour un rejeu identique */
     prepare_view(&p->maze);
 
     power_n = 0;                                    /* repere les super gommes pour le clignotement */
@@ -250,6 +261,7 @@ static void play_enter(void)
 static int  prev_px[GHOST_COUNT], prev_py[GHOST_COUNT];
 static u8   prev_phase[GHOST_COUNT];
 
+/* (DEBUG) Ajoute une ligne a GHOSTLOG.TXT decrivant un deplacement anormal d'un fantome. */
 static void log_anomaly(const char* what, u8 g, const PlayerState* p)
 {
     FILE* f = fopen(app_path("GHOSTLOG.TXT"), "a");
@@ -264,6 +276,7 @@ static void log_anomaly(const char* what, u8 g, const PlayerState* p)
     fclose(f);
 }
 
+/* (DEBUG) Detecte un saut de position ou un fantome dans un mur, et le consigne dans GHOSTLOG.TXT. */
 static void check_anomalies(const PlayerState* p)
 {
     u8 g;
@@ -288,7 +301,7 @@ static void check_anomalies(const PlayerState* p)
     prev_valid = YES;
 }
 
-/* son de fond (comme SoundDirector.cs) : yeux > fantomes bleus > sirene (selon les gommes restantes) */
+/* son de fond : yeux > fantomes bleus > sirene (selon les gommes restantes) */
 static u8 siren_index(u8 level, u16 dots_left)
 {
     u16 offset;
@@ -305,6 +318,7 @@ static u8 siren_index(u8 level, u16 dots_left)
     return 0;
 }
 
+/* Choisit le son de fond : yeux, puis fantomes bleus, sinon la sirene qui depend des gommes restantes. */
 static void update_background(const PlayerState* p)
 {
     u8 g;
@@ -319,6 +333,8 @@ static void update_background(const PlayerState* p)
     else             sound_set_loop((u8)(LOOP_SIREN1 + siren_index(p->level, p->maze.dots_left)));
 }
 
+/* Un tick du jeu (ou de la demo) : pause, deroulement READY / RUN / DYING / LEVEL_DONE, evenements du monde
+   (score, sons, mort, fin de niveau). Retourne la scene suivante ou SC_STAY. */
 static int play_update(void)
 {
     PlayerState* p = game_player();
@@ -438,6 +454,8 @@ static int play_update(void)
     return SC_STAY;
 }
 
+/* Dessine le panneau lateral (scores, high score, niveau) et le bandeau du bas (vies, fruits) si necessaire ;
+   `animate` fait clignoter l'etiquette du joueur dont c'est le tour. */
 static void draw_hud(u16 page, PlayerState* p, u8 pi, bool8 animate)
 {
     char buf[16];
@@ -508,6 +526,7 @@ static u8 ghost_kind(const Ghost* g)
     return 1;
 }
 
+/* Dessine une image du jeu : fond restaure, super gommes, fruit, fantomes, Pac-Man, scores flottants, HUD. */
 static void play_draw(u16 page)
 {
     PlayerState* p = game_player();
@@ -615,6 +634,7 @@ static void play_leave(void) { sound_stop_all(); render_maze_flash(NO); }
 
 /* scene de jeu reelle / scene de demo : meme code, demo_mode choisit le comportement */
 static void game_enter(void) { demo_mode = NO; play_enter(); }
+/* Entree dans la demo : partie automatique d'un joueur, rejouee a partir des touches enregistrees. */
 static void demo_enter(void)
 {
     demo_mode = YES;
@@ -631,10 +651,11 @@ static bool8 inter_label[2];
 static const u8 inter_test_level[4] = { 0, 2, 5, 9 };   /* niveaux termines correspondants */
 #endif
 
+/* Entree dans une intermission : lance la scene et redessine le panneau sur les deux pages. */
 static void inter_enter(void)
 {
     PlayerState* p = game_player();
-    virt60_on();                                         /* 60 images/s comme le .NET */
+    virt60_on();                                         /* animations calees sur 60 images/s */
     intermission_start(scene_intermission_id, scene_intermission_level);
 #ifdef DEBUG
     inter_label[0] = inter_label[1] = NO;
@@ -647,6 +668,7 @@ static void inter_enter(void)
     draw_hud(PAGE0_OFS, p, 0, NO);
     draw_hud(PAGE1_OFS, p, 1, NO);
 }
+/* Un tick de l'intermission ; a sa fin, retour au jeu (ou enchainement des intermissions en mode test). */
 static int inter_update(void)
 {
     if (intermission_update()) return SC_STAY;
@@ -663,6 +685,7 @@ static int inter_update(void)
 #endif
     return SC_PLAY;
 }
+/* Dessine l'intermission (et, en test, son etiquette dans le panneau). */
 static void inter_draw(u16 page)
 {
     intermission_draw(page);
@@ -697,6 +720,7 @@ static int inter_test_start(void)
 /* ------------------------------------------------------------ GAME OVER */
 static u16 go_timer;
 static void go_enter(void) { go_timer = ticks_from_tenths(30); hiscore_save(); hud_invalidate(); }
+/* GAME OVER : a la fin du delai, l'autre joueur continue s'il lui reste des vies, sinon retour a l'attente. */
 static int  go_update(void)
 {
     if (--go_timer) return SC_STAY;
@@ -706,6 +730,7 @@ static int  go_update(void)
     }
     return SC_TITLE;
 }
+/* Dessine le texte GAME OVER et le panneau. */
 static void go_draw(u16 page)
 {
     u8 pi = (page == PAGE0_OFS) ? 0 : 1;
@@ -715,7 +740,7 @@ static void go_draw(u16 page)
 }
 static void go_leave(void) {}
 
-/* ------------------------------------------------------------ DEMO (TODO) */
+/* ------------------------------------------------------------ DEMO */
 
 
 static const Scene scenes[SC_COUNT - 1] = {
@@ -727,6 +752,7 @@ static const Scene scenes[SC_COUNT - 1] = {
     { splash_enter, splash_update, splash_draw, splash_leave } /* SC_SPLASH */
 };
 
+/* Description de la scene d'identifiant `id` (fonctions enter / update / draw), ou 0 si l'identifiant est inconnu. */
 const Scene* scene_get(int id)
 {
     if (id < 0 || id >= SC_QUIT) return 0;

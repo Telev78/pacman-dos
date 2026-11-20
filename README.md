@@ -1,1 +1,114 @@
-PAC-MAN DOS
+# PAC-MAN DOS
+
+Un clone de Pac-Man pour **MS-DOS**, écrit en C++ pour **Borland C++ 3.1** (modèle Large, 286).
+Affichage VGA **Mode X 360×270** (pixels carrés, double page, sans scintillement), son **Sound Blaster**, **AdLib** ou **haut-parleur PC**.
+
+Les règles de jeu suivent [le dossier Pac-Man](https://pacman.holenet.info/) : comportement des fantômes, vagues, maison, fruits, niveaux, intermissions et démo y sont reproduits d’après le Dossier Pac-Man.
+
+Testé sur **286 à 20 MHz** et **486 DX2/66** réels, ainsi que sous DOSBox-X et 86Box. L'ensemble tient sur **une disquette de 360 Ko**.
+
+## Fonctionnalités
+
+- 1 ou 2 joueurs (chaque joueur a son labyrinthe, ses vies et son niveau)
+- Les 4 fantômes avec leurs règles d'origine (Blinky/Cruise Elroy, Pinky, Inky, Clyde), noms de la ROM US
+- Mode effrayé, fruits, vie bonus à 10 000 points, niveaux 1 à 21+
+- Écran titre, écran d'attente, démonstration rejouée à partir de `demo.txt`
+- Les 3 intermissions, avec leur musique
+- High score sauvegardé (`HISCORE.DAT`)
+- Détection automatique du son : Sound Blaster (sons d'origine, DMA 8 bits), AdLib (synthèse FM OPL2, 3 voix), haut-parleur PC
+- Sprites et copie du fond en code machine 8086, pour rester fluide sur un 286
+
+## Matériel requis
+
+| | Minimum |
+|---|---|
+| Processeur | 286 à 20 MHz |
+| Vidéo | VGA |
+| Mémoire | environ 640 Ko de mémoire conventionnelle (les sons de la Sound Blaster sont chargés en RAM : ~206 Ko) |
+| Disque | 360 Ko (disquette) |
+| Son | facultatif : Sound Blaster, AdLib ou haut-parleur PC |
+
+## Lancer le jeu
+
+Placer `PACMAN.EXE` et ses fichiers de données **dans le même dossier** (le jeu les cherche à côté de l'exécutable, quel que soit le dossier courant) :
+
+```
+PACMAN.EXE
+TILES.DAT  PACMAN.DAT  GHOSTS.DAT  BONUS.DAT  FONT.DAT  LIFE.DAT     (obligatoires)
+TITLE.DAT  INTER.DAT   LOGO.DAT                                      (optionnels)
+*.RAW                                                                (16 sons Sound Blaster, optionnels)
+```
+
+Si un fichier `.DAT` obligatoire manque, le jeu passe en graphismes de debug. Sans les `.RAW`, il utilise l'AdLib ou le haut-parleur.
+
+### Touches
+
+| Touche | Action |
+|---|---|
+| Flèches | Diriger Pac-Man |
+| `1` / `2` | Lancer une partie à 1 ou 2 joueurs (depuis le titre, l'attente ou la démo) |
+| `Entrée` / `Espace` | Passer l'écran titre |
+| `P` | Pause |
+| `T` | Afficher les cibles des fantômes (aide au debug) |
+| `Échap` | Retour à l'écran d'attente ; quitte depuis l'écran d'attente |
+
+### Options de la ligne de commande
+
+```
+PACMAN [/T] [/D] [/S:sb|adlib|speaker|none] [/B] [/SB[:FICHIER.RAW]]
+```
+
+| Option | Rôle |
+|---|---|
+| `/S:sb`, `/S:adlib`, `/S:speaker`, `/S:none` | Forcer un pilote audio (par défaut : détection automatique) |
+| `/D` | Graphismes de debug |
+| `/T` | Test du mode vidéo (aucun asset requis) |
+| `/B` | Micro-benchmark (écrit `BENCH.TXT`) |
+| `/SB[:FICHIER.RAW]` | Test de la Sound Blaster (DSP, IRQ, DMA), compte rendu dans `SBTEST.TXT`, puis sortie |
+
+## Compiler
+
+Prérequis : **Borland C++ 3.1** dans le dossier `BORLANDC` à la racine du projet, et **DOSBox** (ou DOSBox-X). Les tâches VSCode (`.vscode/tasks.json`) montent le projet dans DOSBox et lancent `make`.
+
+```
+make                 build RELEASE ; copie aussi les assets dans BUILD\
+make -DDEBUG         build DEBUG (profil, test des intermissions avec la touche I, ...)
+make deploy          copie seulement les assets dans BUILD\
+make clean           efface les .OBJ et l'exécutable
+```
+
+Les dossiers `OBJ` et `BUILD` doivent exister (la tâche « Préparer l'environnement de build » les crée). L'exécutable est produit dans `BUILD\PACMAN.EXE`.
+
+Options du compilateur : `-ml -2 -O2 -G -Z -d -N-`. **Toujours `-2`, jamais `-3`** : le code 386 plante sur un 286.
+
+## Organisation du projet
+
+```
+SRC\            sources C++ (logique de jeu en classes, rendu, son, pilotes)
+ASSETS\GRAPHICS planches PNG (sources), .DAT générés, palette, labyrinthe (MAZE.TXT) ; voir README.TXT
+ASSETS\SOUNDS   sons .WAV (sources), .RAW générés pour la Sound Blaster 
+TOOLS\          scripts de conversion et de génération ; voir LISEZMOI.TXT
+BUILD\          exécutable et assets copiés
+OBJ\            fichiers objets
+```
+
+Le labyrinthe logique, la palette et le dessin du labyrinthe sont **intégrés dans l'exécutable** (`MAZEDATA.H`, `PALDATA.H`, `MAZEGFX.H`, générés par `TOOLS\EMBED.PY`). `MAZE.DAT` n'est donc pas livré avec le jeu.
+
+## Modifier les assets
+
+| Je modifie | Je lance | Puis |
+|---|---|---|
+| un PNG (sprites, police, titre…) | `png2dat.py` | recompiler |
+| `MAZE.PNG`, `MAZE.TXT` ou la palette | `png2dat.py`, puis `EMBED.PY` | recompiler |
+| les WAV (sons Sound Blaster) | `WAV2PCM.PY` | `make deploy` |
+| les WAV (haut-parleur et AdLib) | `WAV2SEQ.PY` | recompiler |
+
+Le détail de chaque script est dans `TOOLS\LISEZMOI.TXT`.
+
+## Livrer sur disquette 360 Ko
+
+Copier `PACMAN.EXE` (~78 Ko), les `.DAT` (~62 Ko, **sans** `MAZE.DAT`) et les 16 `.RAW` (~206 Ko). Les clusters font 1 Ko, donc laisser au moins 1 Ko libre pour que le jeu puisse créer `HISCORE.DAT`.
+
+## Mentions légales
+
+PAC-MAN est une marque et une œuvre de Bandai Namco Entertainment. Ce projet est un clone non commercial, sans lien avec Bandai Namco. Le code est publié sous la licence du fichier `LICENSE` ; elle ne couvre pas les marques ni les droits que des tiers pourraient détenir sur les graphismes et les sons. En cas de diffusion, remplacer ces éléments par des créations originales.

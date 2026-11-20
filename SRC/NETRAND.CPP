@@ -4,6 +4,7 @@
 #define MBIG  2147483647L
 #define MSEED 161803398L
 
+/* Initialise la suite pseudo-aleatoire avec la graine donnee (algorithme de Knuth de System.Random). */
 void NetRandom::seed(long seed_value)
 {
     long mj, mk, subtraction;
@@ -30,6 +31,7 @@ void NetRandom::seed(long seed_value)
     inextp_ = 21;
 }
 
+/* Valeur brute suivante, entre 0 et 2^31 - 2. */
 long NetRandom::next_raw()
 {
     long r;
@@ -50,7 +52,7 @@ u8 NetRandom::next4()
     return (u8)((r >= 536870912L) + (r >= 1073741824L) + (r >= 1610612736L));
 }
 
-/* Random.Next(lo, hi) de .NET : lo + (int)(Sample() * (hi - lo)), Sample() = raw / 2147483647.
+/* Valeur entiere dans [lo, hi[ : lo + (int)(Sample() * (hi - lo)), avec Sample() = raw / 2147483647.
    Calcul entier exact de floor(raw * range / 2147483647), sans flottant ni 64 bits (range < 2^8). */
 long NetRandom::next_range(long lo, long hi_excl)
 {

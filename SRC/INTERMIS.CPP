@@ -55,7 +55,7 @@ static u8 mouth_index(long speed, long enter10)      /* un cycle de bouche tous 
     return (u8)(floordiv(speed * ((long)t * 10L - enter10), 40000L) & 3);
 }
 
-/* bouche de Pac-Man (ordre .NET : mi-ouverte, grande, mi-ouverte, fermee) -> image de render_pac_sprite */
+/* bouche de Pac-Man (ordre : mi-ouverte, grande, mi-ouverte, fermee) -> image de render_pac_sprite */
 static void draw_pacman(u16 page, int x, u8 m)
 {
     static const u8 frame[4] = { 1, 2, 1, 0 };
@@ -101,6 +101,7 @@ static void draw1(u16 page)
 #define RIPPED_X 102
 static const u16 stretch_frames[10] = { 191, 195, 202, 207, 213, 219, 223, 228, 235, 240 };
 
+/* Dessine l'image courante de l'intermission 2 (Blinky accroche sa tunique au clou, qui se dechire). */
 static void draw2(u16 page)
 {
     int x, steps, i;
@@ -162,6 +163,7 @@ static void draw3(u16 page)
 static u16 total_frames(void)   { return id == 1 ? 648 : id == 2 ? 511 : 533; }
 static u16 sound_frame(void)    { return id == 1 ? 20  : id == 2 ? 5   : 18; }
 
+/* Demarre l'intermission `which` (1 a 3) apres le niveau `finished_level` : arret de la boucle sonore, labyrinthe vide. */
 void intermission_start(u8 which, u8 finished_level)
 {
     id = which;
@@ -172,6 +174,8 @@ void intermission_start(u8 which, u8 finished_level)
     render_clear_maze_cache();                   /* labyrinthe vide (noir), tout est restaure a la premiere image */
 }
 
+/* Un tick (60 Hz virtuels) : avance l'animation et relance la musique si elle est finie. Retourne 0 a la fin
+   de la scene ou si le joueur appuie sur Echap ou Espace. */
 int intermission_update(void)
 {
     if (id < 1 || id > 3) return 0;
@@ -181,6 +185,7 @@ int intermission_update(void)
     return t < total_frames();
 }
 
+/* Dessine l'image courante sur `page` : bandeau du bas (niveau) une fois par page, puis la scene en cours. */
 void intermission_draw(u16 page)
 {
     u8 pi = (page == PAGE0_OFS) ? 0 : 1;

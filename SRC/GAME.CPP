@@ -7,6 +7,7 @@
 
 GameState game;
 
+/* Remet a neuf le labyrinthe, les compteurs de la maison et le fruit d'un joueur (nouveau niveau). */
 void game_new_level(PlayerState* p)
 {
     maze_state_reset(&p->maze);
@@ -15,6 +16,7 @@ void game_new_level(PlayerState* p)
     p->fruit_flags = 0;
 }
 
+/* Nouvelle partie de 1 ou 2 joueurs : 3 vies, niveau 1, high score conserve. */
 void game_new(u8 nplayers)
 {
     u8 i;
@@ -31,11 +33,13 @@ void game_new(u8 nplayers)
     }
 }
 
+/* Etat du joueur dont c'est le tour. */
 PlayerState* game_player(void)
 {
     return &game.p[game.cur];
 }
 
+/* Ajoute des points au joueur courant : met a jour le high score et accorde la vie bonus a 10 000 points. */
 void game_add_score(u32 points)
 {
     PlayerState* p = game_player();
@@ -48,6 +52,7 @@ void game_add_score(u32 points)
     }
 }
 
+/* Donne la main a l'autre joueur s'il a encore des vies. Retourne YES si le joueur a change. */
 bool8 game_switch_player(void)
 {
     u8 next = (u8)((game.cur + 1) % game.nplayers);
@@ -58,6 +63,7 @@ bool8 game_switch_player(void)
     return NO;
 }
 
+/* YES quand plus aucun joueur n'a de vie. */
 bool8 game_over(void)
 {
     u8 i;
@@ -66,6 +72,7 @@ bool8 game_over(void)
     return YES;
 }
 
+/* Lit le high score dans HISCORE.DAT (a cote de l'executable) ; sans fichier, il reste a 0. */
 void hiscore_load(void)
 {
     FILE* f = fopen(app_path("HISCORE.DAT"), "rb");
@@ -74,6 +81,7 @@ void hiscore_load(void)
     fclose(f);
 }
 
+/* Ecrit le high score dans HISCORE.DAT. */
 void hiscore_save(void)
 {
     FILE* f = fopen(app_path("HISCORE.DAT"), "wb");

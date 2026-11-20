@@ -1,5 +1,5 @@
 /* FRUIT.H - fruit bonus : apparition (70 et 170 gommes mangees), duree, collision, score affiche.
-   Regles du projet .NET (FruitManager.cs) ; la duree (9 a 10 s) est tiree au hasard, comme en .NET. */
+   La duree (9 a 10 s) est tiree au hasard. */
 #ifndef PM_FRUIT_H
 #define PM_FRUIT_H
 #include "pmtypes.h"
@@ -20,15 +20,19 @@ public:
     NetRandom rng;
 
     Fruit();
+    /* graine du tirage de la duree d'apparition */
     void seed(long s) { rng.seed(s); }
+    /* nouveau niveau : les deux fruits sont de nouveau disponibles */
     void new_level() { flags = 0; hide(); }
+    /* cache le fruit et son score */
     void hide() { active = NO; score_visible = NO; }
 
-    /* A appeler a chaque tick de jeu, AVANT le deplacement de Pac-Man (comme en .NET).
+    /* A appeler a chaque tick de jeu, AVANT le deplacement de Pac-Man.
        dots_eaten : gommes mangees dans ce niveau. Retourne les points si Pac-Man mange le fruit, sinon 0. */
     u16 update(u8 level, u16 dots_eaten, int pac_tx, int pac_ty);
 
 private:
+    /* fait apparaitre le fruit du niveau */
     void spawn(u8 level);
 };
 

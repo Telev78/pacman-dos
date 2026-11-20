@@ -39,7 +39,7 @@ u16 speed_fp(u8 percent);
 /* Duree en dixiemes de seconde -> nombre de ticks de jeu */
 u16 ticks_from_tenths(u16 tenths);
 
-/* Duree exprimee en images a 60 Hz (unite du projet .NET de reference) -> ticks */
+/* Duree exprimee en images a 60 Hz (unite des animations d'origine) -> ticks */
 u16 ticks_from_frames60(u16 frames);
 
 /* Duree de la phase Scatter/Chase d'index idx (0..7) en ticks ;

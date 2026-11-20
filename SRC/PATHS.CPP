@@ -1,5 +1,7 @@
 /* PATHS.CPP - dossier de l'executable (argv[0] contient le chemin complet sous DOS 3.0 et plus). */
+#include <stdio.h>
 #include <string.h>
+#include <alloc.h>
 #include "paths.h"
 
 #define PATH_MAX_LEN 100
@@ -7,6 +9,7 @@ static char app_dir[PATH_MAX_LEN];           /* "C:\JEU\" avec le separateur fin
 static char buf[2][PATH_MAX_LEN + 40];
 static unsigned char which = 0;
 
+/* Memorise le dossier de l'executable d'apres argv[0] ; sans chemin (DOS 2), le dossier courant sera utilise. */
 void paths_init(const char* argv0)
 {
     int i, last = -1;
@@ -19,6 +22,8 @@ void paths_init(const char* argv0)
     app_dir[last + 1] = 0;
 }
 
+/* Chemin complet d'un fichier du jeu (dossier de l'executable + nom). Deux tampons alternes : deux appels
+   successifs restent valides en meme temps. */
 const char* app_path(const char* rel)
 {
     char* b = buf[which];
@@ -26,4 +31,26 @@ const char* app_path(const char* rel)
     strcpy(b, app_dir);
     strcat(b, rel);
     return b;
+}
+
+#define BIG_BUF 16384U
+static char far* big_buf[2];
+
+/* Ouvre un fichier en lecture avec un tampon de 16 Ko (slot 0 ou 1) : sur disquette, les gros blocs evitent
+   un tour de disque par lecture de 512 octets. */
+FILE* open_big(const char* rel, unsigned char slot)
+{
+    FILE* f = fopen(app_path(rel), "rb");
+    if (!f) return 0;
+    if (!big_buf[slot]) big_buf[slot] = (char far*)farmalloc(BIG_BUF);
+    if (big_buf[slot]) setvbuf(f, big_buf[slot], _IOFBF, BIG_BUF);
+    return f;
+}
+
+/* Libere les deux tampons de lecture une fois tous les assets charges. */
+void big_free(void)
+{
+    unsigned char i;
+    for (i = 0; i < 2; i++)
+        if (big_buf[i]) { farfree(big_buf[i]); big_buf[i] = 0; }
 }

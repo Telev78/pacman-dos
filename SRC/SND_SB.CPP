@@ -43,6 +43,7 @@ static const u8 sfx_exclusive[SFX_COUNT] = { 0, 1, 0, 0, 0, 0, 1, 0, 1 };   /* c
 static unsigned base = 0, irq = 0, dma = 1;
 static int dsp_ok = 0;
 
+/* Envoie un octet au DSP (attend qu'il soit pret) ; 0 en cas de delai depasse. */
 static int dsp_write(u8 v)
 {
     u16 t;
@@ -50,6 +51,7 @@ static int dsp_write(u8 v)
         if (!(inportb(base + 0xC) & 0x80)) { outportb(base + 0xC, v); return 1; }
     return 0;
 }
+/* Lit un octet du DSP ; -1 en cas de delai depasse. */
 static int dsp_read(void)
 {
     u16 t;
@@ -57,6 +59,7 @@ static int dsp_read(void)
         if (inportb(base + 0xE) & 0x80) return inportb(base + 0xA);
     return -1;
 }
+/* Reinitialise le DSP ; 1 s'il repond 0xAA. */
 static int dsp_reset(void)
 {
     u16 t;
@@ -70,6 +73,7 @@ static int dsp_reset(void)
     return 0;
 }
 
+/* Lit la variable d'environnement BLASTER (A = port, I = IRQ, D = canal DMA 8 bits) ; 1 si elle est exploitable. */
 static int parse_blaster(void)
 {
     const char* e = getenv("BLASTER");
@@ -87,6 +91,7 @@ static int parse_blaster(void)
     return base != 0 && irq != 0 && dma <= 3;
 }
 
+/* Detecte une Sound Blaster utilisable : BLASTER valide, DSP qui repond et version 2.00 ou plus. */
 static int sb_detect(void)
 {
     int major;
@@ -104,6 +109,7 @@ static u16 file_size(FILE* f)
     return (n > (long)MAX_LEN) ? 0 : (u16)n;
 }
 
+/* Charge en memoire un son .RAW (ou deux fichiers a la suite : n1 puis n2) ; retourne 0 s'il est introuvable. */
 static int load_raw(Sample* s, const char* n1, const char* n2)
 {
     char path[40];
@@ -117,7 +123,7 @@ static int load_raw(Sample* s, const char* n1, const char* n2)
         f[i] = 0;
         if (!names[i]) continue;
         sprintf(path, "%s.RAW", names[i]);
-        f[i] = fopen(app_path(path), "rb");
+        f[i] = open_big(path, (unsigned char)i);
         if (f[i]) sz[i] = file_size(f[i]);
         if (!f[i] || sz[i] == 0) {               /* manquant ou trop long */
             if (f[0]) fclose(f[0]);
@@ -135,6 +141,7 @@ static int load_raw(Sample* s, const char* n1, const char* n2)
     return 1;
 }
 
+/* Libere tous les sons charges. */
 static void free_samples(void)
 {
     int i;
@@ -185,6 +192,8 @@ static void chan_fill(volatile Chan* c, u8 far* dst, u16 n, u8 mode, bool8 muet)
     c->pos = pos;
 }
 
+/* Remplit `n` octets du tampon DMA : l'effet a pleine amplitude, la boucle de fond a demi-amplitude
+   (ou coupee par un effet exclusif), ou du silence. */
 static void mix_block(u8 far* dst, u16 n)
 {
     bool8 wrote = NO;
@@ -210,6 +219,8 @@ static int irq_hooked = 0;
 
 static u8 irq_vec(void) { return (u8)(irq < 8 ? 8 + irq : 0x70 + (irq - 8)); }
 
+/* Interruption de fin de moitie du tampon DMA : acquitte la carte, puis melange la moitie qui vient d'etre jouee
+   en laissant les interruptions actives (le timer du jeu continue). */
 static void interrupt sb_isr(...)
 {
     inportb(base + 0xE);                         /* acquitte le DSP */
@@ -224,6 +235,7 @@ static void interrupt sb_isr(...)
     in_irq = 0;
 }
 
+/* Programme le controleur DMA 8 bits : transfert circulaire (auto-initialisation) de `len` octets depuis `phys`. */
 static void dma_program(u32 phys, u16 len)
 {
     static const u8 pg[4] = { 0x87, 0x83, 0x81, 0x82 };
@@ -237,6 +249,7 @@ static void dma_program(u32 phys, u16 len)
     outportb(0x0A, (u8)dma);
 }
 
+/* Installe le gestionnaire d'IRQ de la carte et demasque l'interruption. */
 static void irq_install(void)
 {
     old_isr = getvect(irq_vec());
@@ -246,6 +259,7 @@ static void irq_install(void)
     else { outportb(0xA1, saved_mask2 & ~(1 << (irq - 8))); outportb(0x21, saved_mask1 & ~0x04); }
     irq_hooked = 1;
 }
+/* Restaure les masques du PIC et le gestionnaire d'origine. */
 static void irq_remove(void)
 {
     if (!irq_hooked) return;
@@ -265,6 +279,7 @@ static void stop_dsp(void)
     dsp_ok = 0;
 }
 
+/* Arrete le DSP et le DMA, retire l'IRQ, libere le tampon et les sons. */
 static void sb_shutdown(void)
 {
     stop_dsp();
@@ -274,6 +289,8 @@ static void sb_shutdown(void)
     free_samples();
 }
 
+/* Initialise la carte : charge les sons .RAW, alloue le tampon DMA, programme le DMA et le DSP. Retourne 0 si
+   tout va bien ; 1 si la carte ou le jingle de depart manque (le jeu retombe alors sur l'AdLib). */
 static int sb_init(void)
 {
     int i, ok = 0;
@@ -310,6 +327,7 @@ static int sb_init(void)
     return 0;
 }
 
+/* Joue un effet sonore (remplace l'effet en cours). */
 static void sb_play(u8 id)
 {
     if (id == SFX_NONE || id >= SFX_COUNT || !smp_sfx[id].data) return;
@@ -319,6 +337,7 @@ static void sb_play(u8 id)
     enable();
 }
 
+/* Change la boucle de fond (sans la relancer si c'est deja elle). */
 static void sb_loop(u8 loop)
 {
     if (loop >= LOOP_COUNT) loop = LOOP_NONE;
@@ -330,6 +349,7 @@ static void sb_loop(u8 loop)
     enable();
 }
 
+/* Arrete l'effet et la boucle de fond. */
 static void sb_stop(void)
 {
     disable();

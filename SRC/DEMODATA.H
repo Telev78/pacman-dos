@@ -1,5 +1,5 @@
-/* DEMODATA.H - demo de l'attract mode : (image a 60 Hz, direction), copie de asset/demo.txt du projet .NET
-   (directions : 0 droite, 1 gauche, 2 haut, 3 bas). GENERE : voir TESTS/GENDEMO.PY */
+/* DEMODATA.H - demo de l'attract mode : (image a 60 Hz, direction), enregistrement des touches de la demo
+   (directions : 0 droite, 1 gauche, 2 haut, 3 bas). GENERE : voir TOOLS\GENDEMO.PY */
 struct DemoEntry { u16 frame; u8 dir; };
 static const DemoEntry demo_entries[] = {
     {292,3}, {316,1}, {349,1}, {349,3}, {375,0}, {486,2}, {506,1}, {525,2}, {543,0}, {576,0},

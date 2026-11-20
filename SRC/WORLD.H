@@ -47,7 +47,7 @@ public:
        (conserves, passes dans saved[3]) et Elroy suspendu. Remet aussi le generateur a zero. */
     void reset(u8 level, bool8 after_death, const u8* saved);
 
-    /* Un tick de jeu (ordre du projet .NET) : vagues, minuteur effraye, maison, Pac-Man,
+    /* Un tick de jeu (dans cet ordre) : vagues, minuteur effraye, maison, Pac-Man,
        fantomes, effets de la gomme mangee, collisions. Retourne des EV_*. */
     u8 update(MazeState* maze, u8 wanted_dir, u8 level);
 
@@ -60,8 +60,11 @@ public:
     bool8 frozen() const        { return (bool8)(freeze_ticks != 0); }
 
 private:
+    /* super gomme : fantomes bleus (ou simple demi-tour si le niveau n'a pas de mode effraye) */
     void start_fright(u8 level);
+    /* fin du mode effraye */
     void end_fright();
+    /* collision de Pac-Man avec un fantome de sa tuile : fantome mange (EV_GHOST) ou mort (EV_DEATH) */
     u8   check_collisions();
 };
 

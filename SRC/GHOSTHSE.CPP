@@ -2,6 +2,8 @@
 #include "ghosthse.h"
 #include "levels.h"
 
+/* Remet la maison a zero : limites des compteurs individuels du niveau ; apres une mort, les compteurs
+   sauvegardes sont conserves et le compteur global (7 / 17 / 32 gommes) prend le relais. */
 void GhostHouse::reset(u8 level, bool8 after_death, const u8* saved)
 {
     u8 i;
@@ -16,6 +18,7 @@ void GhostHouse::reset(u8 level, bool8 after_death, const u8* saved)
     idle_ticks_ = 0;
 }
 
+/* Prochain fantome a sortir (ordre Pinky, Inky, Clyde), ou 0 si la maison est vide. */
 Ghost* GhostHouse::preferred() const
 {
     u8 i;
@@ -38,6 +41,7 @@ void GhostHouse::release_by_counter()
         g->phase = GP_EXITING;
 }
 
+/* Un tick : sortie par compteur de gommes, puis sortie forcee si Pac-Man ne mange rien pendant trop longtemps. */
 void GhostHouse::update(u8 level)
 {
     Ghost* g;
@@ -54,6 +58,7 @@ void GhostHouse::update(u8 level)
     }
 }
 
+/* Une gomme a ete mangee : remet l'inactivite a zero et fait avancer le compteur global ou individuel. */
 void GhostHouse::on_dot_eaten()
 {
     Ghost* g;

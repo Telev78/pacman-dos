@@ -34,6 +34,7 @@ static const u8 crtc_table[][2] = {
     {0x17, 0xE3}  /* mode control : mode octet                  */
 };
 
+/* Passe en mode X 360x270 (mode 13h reprogramme : plans, horloge 28 MHz, CRTC) et vide la memoire video. */
 void vga_init(void)
 {
     union REGS r;
@@ -61,6 +62,7 @@ void vga_init(void)
     *((u8 far*)MK_FP(VGA_SEG, 0xFFFFu)) = 0;
 }
 
+/* Retourne en mode texte. */
 void vga_close(void)
 {
     union REGS r;
@@ -68,6 +70,7 @@ void vga_close(void)
     int86(0x10, &r, &r);
 }
 
+/* Charge les 256 couleurs du DAC (768 octets, 6 bits par composante). */
 void vga_set_palette(const u8 far* pal768)
 {
     int i;
@@ -76,6 +79,7 @@ void vga_set_palette(const u8 far* pal768)
         outportb(0x3C9, pal768[i]);
 }
 
+/* Change une seule couleur du DAC. */
 void vga_set_palette_entry(u8 index, u8 r, u8 g, u8 b)
 {
     outportb(0x3C8, index);
@@ -84,12 +88,14 @@ void vga_set_palette_entry(u8 index, u8 r, u8 g, u8 b)
     outportb(0x3C9, b);
 }
 
+/* Attend le debut du prochain retour de balayage vertical. */
 void vga_wait_vsync(void)
 {
     while (inportb(0x3DA) & 8) ;
     while (!(inportb(0x3DA) & 8)) ;
 }
 
+/* Affiche la page donnee au prochain retrace (changement de page, un seul octet ecrit : atomique). */
 void vga_present(u16 page_ofs)
 {
     while (inportb(0x3DA) & 8) ;                 /* hors retrace */
@@ -97,12 +103,15 @@ void vga_present(u16 page_ofs)
     while (!(inportb(0x3DA) & 8)) ;              /* attend le debut du retrace */
 }
 
+/* Remplit une page de noir. */
 void vga_clear_page(u16 page_ofs)
 {
     outport(0x3C4, 0x0F02);
     _fmemset(MK_FP(VGA_SEG, page_ofs), 0, PAGE_SIZE);
 }
 
+/* Remplit un rectangle de couleur unie dans la zone de memoire video `base` (page ou cache) ; rapide quand
+   x et w sont multiples de 4. */
 void vga_fill_rect(u16 base, u16 stride, int x, int y, int w, int h, u8 color)
 {
     int p, xx, row, n, k;

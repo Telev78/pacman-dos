@@ -5,6 +5,8 @@
 #include "assets.h"
 #include "paths.h"
 
+/* Charge un .DAT ('PM', largeur, hauteur, indices) en RAM et le decoupe en cellules cw x ch (0 = une seule cellule).
+   Retourne 0 si tout va bien, 1 si le fichier est absent, 2 s'il est invalide ou si la memoire manque. */
 int sheet_load(const char* path, Sheet* s, u8 cw, u8 ch)
 {
     FILE* f;
@@ -12,7 +14,7 @@ int sheet_load(const char* path, Sheet* s, u8 cw, u8 ch)
     u16 w, h, y;
 
     s->px = 0;
-    f = fopen(app_path(path), "rb");
+    f = open_big(path, 0);
     if (!f) return 1;
     if (fread(magic, 1, 2, f) != 2 || magic[0] != 'P' || magic[1] != 'M') { fclose(f); return 2; }
     if (fread(&w, 2, 1, f) != 1 || fread(&h, 2, 1, f) != 1) { fclose(f); return 2; }
@@ -33,11 +35,13 @@ int sheet_load(const char* path, Sheet* s, u8 cw, u8 ch)
     return 0;
 }
 
+/* Libere les pixels d'une planche chargee par sheet_load. */
 void sheet_free(Sheet* s)
 {
     if (s->px) { farfree(s->px); s->px = 0; }
 }
 
+/* Remplit `out` avec la cellule numero `index` (ligne par ligne, de gauche a droite) : aucun pixel n'est copie. */
 void sheet_cell(const Sheet* s, u16 index, Sprite* out)
 {
     u16 cols = s->w / s->cw;
@@ -49,6 +53,7 @@ void sheet_cell(const Sheet* s, u16 index, Sprite* out)
     out->px = s->px + (unsigned long)cy * s->w + cx;
 }
 
+/* Lit un fichier de palette de 768 octets (256 x RVB, 6 bits). 0 = ok, 1 = absent, 2 = trop court. */
 int palette_load(const char* path, u8 far* out768)
 {
     FILE* f = fopen(app_path(path), "rb");

@@ -26,6 +26,8 @@ static void set_pit(u16 div, u8 mode)
     outportb(0x40, div >> 8);
 }
 
+/* Interruption du timer (INT 08h) : compte les ticks, appelle le rappel du son, et chaine l'horloge DOS
+   d'origine a 18,2 Hz. */
 static void interrupt timer_isr(...)
 {
     ticks++;
@@ -40,6 +42,7 @@ static void interrupt timer_isr(...)
     }
 }
 
+/* Reprogramme le timer a `hz` Hz et installe le gestionnaire. */
 void timer_init(u16 hz)
 {
     if (installed) return;
@@ -54,6 +57,7 @@ void timer_init(u16 hz)
     installed = YES;
 }
 
+/* Remet le timer a 18,2 Hz et restaure le gestionnaire d'origine. */
 void timer_close(void)
 {
     if (!installed) return;
@@ -64,6 +68,7 @@ void timer_close(void)
     installed = NO;
 }
 
+/* Definit la fonction appelee a chaque tick du timer (le son). */
 void timer_set_callback(TimerCallback cb)
 {
     disable();
@@ -71,6 +76,7 @@ void timer_set_callback(TimerCallback cb)
     enable();
 }
 
+/* Nombre de ticks du timer depuis son installation. */
 u32 timer_ticks(void)
 {
     u32 t;
@@ -80,6 +86,7 @@ u32 timer_ticks(void)
     return t;
 }
 
+/* Temps ecoule en tops de l'horloge du PIT (1,19 MHz), lecture precise entre deux ticks. */
 u32 timer_clocks(void)
 {
     u32 t;
@@ -100,6 +107,7 @@ u32 timer_clocks(void)
     return t * (u32)divisor + (u32)(divisor - cnt);
 }
 
+/* Mesure la frequence reelle du rafraichissement (chronometre 24 vsync au PIT) et la stocke dans tick_hz_x100. */
 void timing_calibrate(void)
 {
     u32 c0, c1, dt, hz100;

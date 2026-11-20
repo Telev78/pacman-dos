@@ -1,0 +1,29 @@
+PAC-MAN DOS - TESTS (dossier TESTS)
+===================================
+
+Ces tests tournent sur l'HOTE (Linux / macOS / WSL avec g++), pas sous DOS.  Ils ne servent pas
+a compiler le jeu : ils verifient la logique (fantomes, maison, fruit, vagues, demo) en compilant
+les memes sources que le jeu, sans graphisme.  Utiles seulement si l'on modifie les regles.
+
+Lancer tout :   sh TESTS/RUN_TESTS.SH        (depuis la racine du projet)
+
+  tghost.cpp  cibles des fantomes, vagues, tunnel, murs, demi-tours, Elroy
+  thouse.cpp  maison des fantomes : compteurs, ordre de sortie, minuterie
+  t5c.cpp     mode effraye : durees, vitesses, points, yeux
+  tfruit.cpp  fruit : seuils 70 / 170, duree, points
+  t4b.cpp     Pac-Man : virages, recentrage, vitesses
+  tdemo.cpp   rejeu de la demo (mort attendue a la frame 2477)
+
+Autres (a lancer a la main, plus lourds) :
+  trace.cpp + cmp.py + dotnet_port.py + original_maze.txt
+      compare tick par tick nos fantomes a une traduction litterale de Ghost.cs en Python :
+        g++ -fpermissive -I. trace.cpp <sources> -o trace
+        PACMAN_MAZE=original_maze.txt python3 cmp.py
+  sim.cpp     pilote automatique qui mange les gommes (parcours complet d'un niveau)
+  tsnd.cpp    logique du pilote PC Speaker (notes, boucles, priorites)
+  T2P.CPP, TINTEST.CPP, TINTER.CPP, TTITLE.CPP
+      parties a 2 joueurs, intermissions, ecran titre : necessitent des stubs de rendu
+      et les vrais assets ; conserves pour memoire.
+
+Note : sur l'hote les noms de fichiers doivent etre en minuscules et sans CR :
+RUN_TESTS.SH s'en charge dans un dossier temporaire.

@@ -1,4 +1,4 @@
-/* WAVES.H - alternance Scatter / Chase (WaveScheduler du projet .NET) */
+/* WAVES.H - alternance Scatter / Chase (regles de l'arcade) */
 #ifndef PM_WAVES_H
 #define PM_WAVES_H
 #include "pmtypes.h"
@@ -7,6 +7,7 @@ enum GhostMode { GM_SCATTER, GM_CHASE };
 
 class WaveScheduler {
 public:
+    /* redemarre l'alternance au debut de la premiere vague */
     void reset(u8 level);
 
     /* Un tick. frozen : le minuteur est fige (fantomes bleus).

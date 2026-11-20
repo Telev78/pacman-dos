@@ -19,11 +19,13 @@ bool8 render_debug = NO;
 const Clip clip_maze = { 0, MAZE_Y, MAZE_PX_W, MAZE_Y + MAZE_PX_H };
 static const Clip clip_screen = { 0, 0, SCREEN_W, SCREEN_H };
 
+/* Numero (0 ou 1) de la page a partir de son adresse VRAM. */
 static u8 pidx(u16 page)
 {
     return (page == PAGE0_OFS) ? 0 : 1;
 }
 
+/* Charge une planche ; en cas d'echec, memorise son nom dans render_error et retourne 1. */
 static int try_sheet(const char* name, Sheet* s, u8 cw, u8 ch)
 {
     if (sheet_load(name, s, cw, ch) != 0) {
@@ -51,6 +53,8 @@ static int maze_sheet_build(Sheet* s)
     return 0;
 }
 
+/* Charge tous les .DAT (le decor du labyrinthe et la palette sont integres au code). Retourne 0 si les
+   planches obligatoires sont chargees ; sinon 1, avec le nom du fichier fautif dans render_error. */
 int render_load_assets(void)
 {
     render_error[0] = 0;
@@ -68,23 +72,27 @@ int render_load_assets(void)
     if (try_sheet("FONT.DAT",   &assets.font,   8,  8))  return 1;
     if (try_sheet("LIFE.DAT",   &assets.life,   16, 16)) return 1;
     sheet_load("INTER.DAT", &assets.inter, 16, 16);      /* optionnel : intermissions sans leurs sprites propres */
+    sheet_load("TITLE.DAT", &assets.title, 162, 75);              /* logo de l'ecran titre (324x75, 2 moities) */
     sheet_load("LOGO.DAT", &assets.logo, 0, 0);       /* optionnel : sans logo, le panneau reste vide en haut */
     return 0;
 }
 
+/* Libere toutes les planches. */
 void render_free_assets(void)
 {
     sheet_free(&assets.maze);   sheet_free(&assets.tiles);
     sheet_free(&assets.pacman); sheet_free(&assets.ghosts);
     sheet_free(&assets.bonus);  sheet_free(&assets.font);
-    sheet_free(&assets.life);   sheet_free(&assets.logo);   sheet_free(&assets.inter);
+    sheet_free(&assets.life);   sheet_free(&assets.logo);   sheet_free(&assets.inter);   sheet_free(&assets.title);
 }
 
+/* Palette en cours d'utilisation (celle du jeu, ou celle du mode debug). */
 const u8* render_palette(void)
 {
     return render_debug ? dbg_palette() : assets.palette;
 }
 
+/* Reconstruit le cache VRAM du labyrinthe : decor complet puis une tuile par gomme encore presente. */
 void render_build_maze_cache(const MazeState* m)
 {
     int tx, ty;
@@ -115,6 +123,7 @@ static void maze_tile_sprite(int tx, int ty, Sprite* out)
     out->px = assets.maze.px + (unsigned long)(ty * 8) * assets.maze.w + tx * 8;
 }
 
+/* Dessine l'etat courant (visible ou masque) d'une super gomme sur `page`, pour son clignotement. */
 void render_blink_power(u16 page, int tx, int ty)
 {
     Sprite spr;
@@ -127,6 +136,7 @@ void render_blink_power(u16 page, int tx, int ty)
     dirty_add(pidx(page), tx * 8, MAZE_Y + ty * 8, 8, 8);
 }
 
+/* Efface une gomme mangee dans le cache et marque la tuile sale sur les deux pages. */
 void render_erase_tile(int tx, int ty)
 {
     Sprite spr;
@@ -140,6 +150,7 @@ void render_erase_tile(int tx, int ty)
     dirty_add_both(tx * 8, MAZE_Y + ty * 8, 8, 8);     /* les deux pages doivent etre mises a jour */
 }
 
+/* Debut d'une image : restaure le fond sous les sprites de l'image precedente de cette page. */
 void render_begin(u16 page)
 {
     dirty_restore(pidx(page), page);
@@ -170,6 +181,7 @@ static void draw_fruit_legend(u16 page)
     }
 }
 
+/* Dessine le petit logo en haut du panneau lateral (rien s'il n'est pas charge). */
 static void draw_logo(u16 page)
 {
     Sprite spr;
@@ -178,6 +190,7 @@ static void draw_logo(u16 page)
     blit_sprite(page, BYTES_PER_LINE, 232, 10, &spr, &clip_screen, YES);
 }
 
+/* Dessine le panneau lateral fixe : logo, libelles HIGH SCORE / 1UP / LEVEL et legende des fruits. */
 void render_panel(u16 page)
 {
     if (render_debug) { dbg_panel(page); return; }
@@ -189,6 +202,7 @@ void render_panel(u16 page)
     draw_fruit_legend(page);
 }
 
+/* Efface un rectangle du panneau (avant d'y reecrire un texte). */
 void render_panel_clip(u16 page, int x, int y, int w, int h)
 {
     vga_fill_rect(page, BYTES_PER_LINE, x, y, w, h, COL_BLACK2);
@@ -209,6 +223,7 @@ static int font_cell(char c)
     return -1;                                  /* espace et caracteres absents de la police */
 }
 
+/* Ecrit un texte avec la police du jeu (8x8) dans la couleur donnee. */
 void render_text(u16 page, int x, int y, const char* s, u8 color)
 {
     Sprite spr;
@@ -239,6 +254,8 @@ static u8   tc_buf[16 * 8 * 8];
 static char tc_str[17];
 static u8   tc_col = 0xFF;
 
+/* Comme render_text, mais l'image du texte est gardee en memoire tant que le texte et la couleur ne changent
+   pas (evite de la reconstruire a chaque image). */
 void render_text_cached(u16 page, int x, int y, const char* s, u8 color)
 {
     Sprite spr;
@@ -271,6 +288,7 @@ void render_text_cached(u16 page, int x, int y, const char* s, u8 color)
     dirty_add(pidx(page), x, y, len * 8, 8);
 }
 
+/* Dessine un sprite centre sur (cx, cy) dans la zone du labyrinthe et marque son rectangle sale. */
 void render_draw_sprite(u16 page, const Sprite* s, int cx, int cy)
 {
     int x = cx - (s->w >> 1);
@@ -279,12 +297,14 @@ void render_draw_sprite(u16 page, const Sprite* s, int cx, int cy)
     dirty_add(pidx(page), x, y, s->w, s->h);
 }
 
+/* Sprite de Pac-Man pour une direction et une image de la bouche (0 fermee, 1 mi-ouverte, 2 grande). */
 void render_pac_sprite(u8 dir, u8 frame, Sprite* out)
 {
     if (render_debug) dbg_pac_sprite(dir, frame, out);
     else sheet_cell(&assets.pacman, (frame == 0) ? 2 : dir * 5 + (2 - frame), out);   /* 0 fermee, 1 demi, 2 grande */
 }
 
+/* Sprite de l'etape `step` (0 a 10) de l'animation de mort ; NO au-dela de la derniere. */
 bool8 render_pac_death_sprite(u8 step, Sprite* out)
 {
     /* cellules de PACMAN.DAT (5 colonnes) : de la 3e colonne, 2e ligne, vers le bas puis la colonne suivante */
@@ -296,6 +316,7 @@ bool8 render_pac_death_sprite(u8 step, Sprite* out)
     return YES;
 }
 
+/* Dessine un fantome centre sur (cx, cy) : kind 0 = normal, 1 = bleu, 2 = blanc, 3 = yeux. */
 void render_draw_ghost(u16 page, u8 ghost, u8 kind, u8 dir, u8 frame, int cx, int cy)
 {
     Sprite s;
@@ -311,6 +332,7 @@ void render_draw_ghost(u16 page, u8 ghost, u8 kind, u8 dir, u8 frame, int cx, in
     render_draw_sprite(page, &s, cx, cy);
 }
 
+/* (debug) Pose un petit carre de couleur sur une tuile, pour afficher la cible d'un fantome. */
 void render_marker(u16 page, int tx, int ty, u8 color)
 {
     int x, y;
@@ -324,6 +346,7 @@ void render_marker(u16 page, int tx, int ty, u8 color)
     dirty_add(pidx(page), x, y, 4, 4);
 }
 
+/* Redessine le bandeau du bas avec une icone par vie restante. */
 void render_lives(u16 page, int lives)
 {
     int i;
@@ -336,6 +359,7 @@ void render_lives(u16 page, int lives)
     }
 }
 
+/* Affiche les points d'un fantome mange (200, 400, 800 ou 1600 selon son rang `index`). */
 void render_draw_ghost_points(u16 page, u8 index, int cx, int cy)
 {
     Sprite s;
@@ -350,6 +374,7 @@ void render_draw_ghost_points(u16 page, u8 index, int cx, int cy)
     render_draw_sprite(page, &s, cx, cy);
 }
 
+/* Dessine les fruits des 7 derniers niveaux dans le bandeau du bas (le niveau courant a gauche). */
 void render_level_indicator(u16 page, u8 level)
 {
     u8 n = (u8)(level < 7 ? level : 7);
@@ -372,6 +397,7 @@ void render_level_indicator(u16 page, u8 level)
     }
 }
 
+/* Dessine le rectangle (sx, sy, w, h) de la planche des intermissions, centre sur (cx, cy). */
 void render_draw_inter(u16 page, int sx, int sy, int w, int h, int cx, int cy)
 {
     Sprite s;
@@ -383,6 +409,7 @@ void render_draw_inter(u16 page, int sx, int sy, int w, int h, int cx, int cy)
     render_draw_sprite(page, &s, cx, cy);
 }
 
+/* Dessine un fruit bonus centre sur (cx, cy). */
 void render_draw_fruit(u16 page, u8 fruit, int cx, int cy)
 {
     Sprite s;
@@ -404,6 +431,7 @@ static const FruitScoreSrc fruit_scores[] = {
     { 1000, 1,  73,  90 }, { 2000, 2,  71,  90 }, { 3000, 1, 103, 122 }, { 5000, 2, 103, 122 }
 };
 
+/* Affiche la valeur d'un fruit mange (100 a 5000). */
 void render_draw_fruit_points(u16 page, u16 value, int cx, int cy)
 {
     u8 i;
@@ -426,6 +454,7 @@ void render_draw_fruit_points(u16 page, u16 value, int cx, int cy)
     }
 }
 
+/* Clignotement de fin de niveau : change la couleur des murs par la palette (blanc ou bleu d'origine). */
 void render_maze_flash(bool8 white)
 {
     const u8* pal = render_palette();
@@ -485,37 +514,24 @@ void render_panel_attract(u16 page)
     draw_fruit_legend(page);
 }
 
-/* ecran titre : TITLE.DAT (360x270) est lu par bandes de 8 lignes, deux demi-largeurs (un Sprite
-   ne depasse pas 255 de large) : aucune RAM supplementaire. Sans le fichier : texte de debug. */
-#define TITLE_BAND 8
-static u8 title_buf[2][180 * TITLE_BAND];
+/* ecran titre : fond noir et logo 324x75 (TITLE.DAT) centre. Le logo, en RAM, est dessine en deux moities
+   de 162 colonnes (un Sprite ne depasse pas 255 de large). Sans le fichier : texte de debug. */
+#define TITLE_X 18
+#define TITLE_Y 97
 
+/* Dessine l'ecran titre : fond noir et logo centre (texte simple si le logo est absent). */
 void render_title_screen(u16 page)
 {
-    FILE* f;
-    char magic[2];
-    u16 w, h, y, row, k;
     Sprite spr;
-    int ok = 0;
+    u8 k;
+    int ok = (!render_debug && assets.title.px) ? 1 : 0;
 
     vga_fill_rect(page, BYTES_PER_LINE, 0, 0, SCREEN_W, SCREEN_H, COL_BLACK2);
-    f = render_debug ? 0 : fopen(app_path("TITLE.DAT"), "rb");
-    if (f) {
-        if (fread(magic, 1, 2, f) == 2 && magic[0] == 'P' && magic[1] == 'M' &&
-            fread(&w, 2, 1, f) == 1 && fread(&h, 2, 1, f) == 1 && w == SCREEN_W && h == SCREEN_H) ok = 1;
-        for (y = 0; ok && y < h; y += TITLE_BAND) {
-            u16 n = (u16)(h - y < TITLE_BAND ? h - y : TITLE_BAND);
-            for (row = 0; row < n; row++) {
-                if (fread(title_buf[0] + row * 180, 1, 180, f) != 180 ||
-                    fread(title_buf[1] + row * 180, 1, 180, f) != 180) { ok = 0; break; }
-            }
-            if (!ok) break;
-            for (k = 0; k < 2; k++) {
-                spr.w = 180; spr.h = (u8)n; spr.stride = 180; spr.px = title_buf[k];
-                blit_sprite(page, BYTES_PER_LINE, (int)k * 180, (int)y, &spr, &clip_screen, YES);
-            }
+    if (ok) {
+        for (k = 0; k < 2; k++) {
+            sheet_cell(&assets.title, k, &spr);
+            blit_sprite(page, BYTES_PER_LINE, TITLE_X + (int)k * 162, TITLE_Y, &spr, &clip_screen, YES);
         }
-        fclose(f);
     }
     if (!ok) {
         render_text(page, 140, 120, "PAC-MAN DOS", COL_YELLOW);

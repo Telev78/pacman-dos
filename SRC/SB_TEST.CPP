@@ -19,6 +19,7 @@
 #define RATE 11025U
 
 static FILE* rep;
+/* Affiche une ligne a l'ecran et l'ecrit aussi dans le compte rendu. */
 static void say(const char* fmt, long a, long b)
 {
     char buf[100];
@@ -38,6 +39,7 @@ static int dsp_write(u8 v)
         if (!(inportb(base + 0xC) & 0x80)) { outportb(base + 0xC, v); return 1; }
     return 0;
 }
+/* Lit un octet du DSP (attend qu'il soit pret) ; -1 en cas de delai depasse. */
 static int dsp_read(void)
 {
     u16 t;
@@ -45,6 +47,7 @@ static int dsp_read(void)
         if (inportb(base + 0xE) & 0x80) return inportb(base + 0xA);
     return -1;
 }
+/* Reinitialise le DSP au port donne ; YES s'il repond 0xAA. */
 static int dsp_reset(unsigned port)
 {
     u16 t;
@@ -63,6 +66,7 @@ static volatile u16 irq_count = 0;
 static void interrupt (*old_isr)(...);
 static u8 irq_vec(void) { return (u8)(irq < 8 ? 8 + irq : 0x70 + (irq - 8)); }
 
+/* Interruption de la carte : compte les IRQ, acquitte le DSP et le PIC. */
 static void interrupt sb_isr(...)
 {
     irq_count++;
@@ -72,6 +76,7 @@ static void interrupt sb_isr(...)
 }
 
 static u8 saved_mask1, saved_mask2;
+/* Installe le gestionnaire d'IRQ et demasque l'interruption de la carte. */
 static void irq_install(void)
 {
     old_isr = getvect(irq_vec());
@@ -80,12 +85,14 @@ static void irq_install(void)
     if (irq < 8) outportb(0x21, saved_mask1 & ~(1 << irq));
     else { outportb(0xA1, saved_mask2 & ~(1 << (irq - 8))); outportb(0x21, saved_mask1 & ~0x04); }
 }
+/* Restaure les masques du PIC et le gestionnaire d'origine. */
 static void irq_remove(void)
 {
     outportb(0x21, saved_mask1); outportb(0xA1, saved_mask2);
     setvect(irq_vec(), old_isr);
 }
 
+/* Attend jusqu'a `ms` millisecondes qu'une nouvelle IRQ arrive. */
 static int wait_irq(u16 before, u16 ms)
 {
     u16 t;
@@ -123,6 +130,7 @@ static void dma_program(u32 phys, u16 len)
     outportb(cn, (u8)((len - 1) & 0xFF)); outportb(cn, (u8)((len - 1) >> 8));
     outportb(0x0A, (u8)dma);                       /* demasque */
 }
+/* Octets restant a transferer sur le canal DMA (lecture du compteur du controleur). */
 static u16 dma_remaining(void)
 {
     unsigned cn = dma * 2 + 1;

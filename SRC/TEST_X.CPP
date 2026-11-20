@@ -38,6 +38,7 @@ static void make_assets(void)
         }
 }
 
+/* Fond du test video : cadre de l'ecran, fond du panneau et regle de 8 en 8 pixels. */
 static void draw_static(u16 page)
 {
     int x;
@@ -53,6 +54,7 @@ static void draw_static(u16 page)
         vga_fill_rect(page, BYTES_PER_LINE, x, 262, 1, 6, 1);
 }
 
+/* Remplit le cache du labyrinthe d'un damier. */
 static void draw_cache(void)
 {
     int tx, ty;
@@ -62,6 +64,7 @@ static void draw_cache(void)
                           (u8)(((tx + ty) & 1) ? 4 : 0));
 }
 
+/* Mesure la frequence du vsync pendant 4 secondes, en centiemes de Hz. */
 static long measure_vsync_hz100(void)
 {
     u32 t0, dt;
@@ -76,6 +79,8 @@ static long measure_vsync_hz100(void)
     return (n * 100L * TIMER_HZ) / (long)dt;
 }
 
+/* Test video (/T) : balle animee en double page, pour verifier le mode, les latches et le page flipping ;
+   retourne la frequence du vsync et la cadence atteinte. */
 void run_vga_test(long* vsync_hz100, long* fps100)
 {
     Sprite spr;
@@ -160,6 +165,8 @@ static long bench_us(u32 clocks, long n)          /* dixiemes de microseconde pa
     return (long)((clocks * 10UL) / 1193UL * 1000UL / (unsigned long)n);   /* clocks*10/1193 = dixiemes de ms */
 }
 
+/* Micro-benchmark (/B) : mesure une ecriture et une lecture en VRAM, un outport, une copie par latch et un
+   sprite 16x16 ; resultat dans BENCH.TXT. */
 void run_bench(void)
 {
     FILE* f;
