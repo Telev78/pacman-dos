@@ -2,6 +2,9 @@
 #include <stdio.h>
 #include <string.h>
 #include <alloc.h>
+#ifdef __BORLANDC__
+#include <dos.h>
+#endif
 #include "paths.h"
 
 #define PATH_MAX_LEN 100
@@ -9,11 +12,26 @@ static char app_dir[PATH_MAX_LEN];           /* "C:\JEU\" avec le separateur fin
 static char buf[2][PATH_MAX_LEN + 40];
 static unsigned char which = 0;
 
+#ifdef __BORLANDC__
+/* Gestionnaire d'erreur critique DOS (INT 24h) : disquette protegee en ecriture, lecteur vide, etc.
+   Sans lui, DOS affiche "Abort, Retry, Fail?" en mode texte, invisible en mode graphique : le jeu semble gele.
+   hardretn(-1) rend la main au programme avec un echec : fopen() renvoie NULL et le jeu continue. */
+static int crit_error(int errval, int ax, int bp, int si)
+{
+    (void)errval; (void)ax; (void)bp; (void)si;
+    hardretn(-1);
+    return 2;                                /* jamais atteint */
+}
+#endif
+
 /* Memorise le dossier de l'executable d'apres argv[0] ; sans chemin (DOS 2), le dossier courant sera utilise. */
 void paths_init(const char* argv0)
 {
     int i, last = -1;
     app_dir[0] = 0;
+#ifdef __BORLANDC__
+    harderr(crit_error);                     /* une erreur de disque ne doit jamais bloquer le jeu */
+#endif
     if (!argv0) return;
     for (i = 0; argv0[i]; i++)
         if (argv0[i] == '\\' || argv0[i] == '/' || argv0[i] == ':') last = i;

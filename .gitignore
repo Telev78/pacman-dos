@@ -6,7 +6,8 @@ PROJECT/*.dsk
 ASSETS/GRAPHICS/*.DAT
 ASSETS/GRAPHICS/*.PAL
 ASSETS/SOUNDS/*.RAW
-
+DEPLOY/
+!DEPLOY/.keep
 *.obj
 
 # --- Exécutables finaux ---
