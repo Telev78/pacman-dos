@@ -2,13 +2,13 @@
 BUILD/*
 !BUILD/.keep
 BORLANDC/
-PROJECT/*.dsk
+*.[dD][sS][kK]
 ASSETS/GRAPHICS/*.DAT
 ASSETS/GRAPHICS/*.PAL
 ASSETS/SOUNDS/*.RAW
-DEPLOY/
+DEPLOY/*
 !DEPLOY/.keep
-*.obj
+*.[oO][bB][jJ]
 
 # --- Exécutables finaux ---
 *.EXE

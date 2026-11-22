@@ -8,13 +8,13 @@
                 "command": "powershell",
                 "args": [
                     "-Command",
-                    "if (-not (Test-Path 'BORLANDC')) { Write-Host '[ERREUR] Le dossier BORLANDC est introuvable !' -ForegroundColor Red; exit 1 }; if (-not (Test-Path 'build')) { New-Item -ItemType Directory -Path 'build' | Out-Null }; if (-not (Test-Path 'OBJ')) { New-Item -ItemType Directory -Path 'OBJ' | Out-Null }"
+                    "if (-not (Test-Path 'BORLANDC')) { Write-Host '[ERREUR] Le dossier BORLANDC est introuvable !' -ForegroundColor Red; exit 1 }; if (-not (Test-Path 'BUILD')) { New-Item -ItemType Directory -Path 'BUILD' | Out-Null }; if (-not (Test-Path 'OBJ')) { New-Item -ItemType Directory -Path 'OBJ' | Out-Null }"
                 ]
             },
             "linux": {
                 "command": "bash",
                 "args": [
-                    "-c", "if [ ! -d \"BORLANDC\" ] && [ ! -d \"borlandc\" ]; then echo \"[ERREUR] Le dossier BORLANDC est introuvable !\"; exit 1; fi; mkdir -p build OBJ"
+                    "-c", "if [ ! -d \"BORLANDC\" ] && [ ! -d \"borlandc\" ]; then echo \"[ERREUR] Le dossier BORLANDC est introuvable !\"; exit 1; fi; mkdir -p BUILD OBJ"
                 ]
             },
             "problemMatcher": []
