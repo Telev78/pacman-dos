@@ -70,7 +70,32 @@ PACMAN [/T] [/D] [/S:sb|adlib|speaker|none] [/B] [/SB[:FICHIER.RAW]]
 
 ## Compiler
 
-Prérequis : **Borland C++ 3.1** dans le dossier `BORLANDC` à la racine du projet, et **DOSBox** (ou DOSBox-X). Les tâches VSCode (`.vscode/tasks.json`) montent le projet dans DOSBox et lancent `make`.
+Prérequis : **Borland C++ 3.1** et **DOSBox** (DOSBox, DOSBox-X, DOSBox Staging...). Le dossier du compilateur peut se trouver n'importe où sur la machine, hors du projet, et servir à plusieurs projets.
+
+### Configuration
+
+Les emplacements propres à chaque machine se définissent dans le `settings.json` **utilisateur** de VSCode (`Ctrl+Shift+P` > **Preferences: Open User Settings (JSON)**), et non dans `.vscode/settings.json`, qui serait prioritaire.
+
+Windows :
+
+```json
+"dosbox.windows.installPath": "F:\\DOSBox-X",
+"dosbox.windows.executableName": "dosbox-x.exe",
+"borland.path": "F:\\Dev\\BORLANDC"
+```
+
+Linux (chemin absolu, sans `~`) :
+
+```json
+"dosbox.linux.binaryName": "dosbox",
+"borland.path": "/home/<nom>/dev/BORLANDC"
+```
+
+Sous DOSBox, le projet est monté en `C:` et le compilateur en `D:`.
+
+### Avec VSCode
+
+Les tâches (`.vscode/tasks.json`) montent le projet et le compilateur dans DOSBox, puis lancent `make`.
 
 ```
 make                 build RELEASE ; copie aussi les assets dans BUILD\
@@ -81,7 +106,28 @@ make clean           efface les .OBJ et l'exécutable
 
 Les dossiers `OBJ` et `BUILD` doivent exister (la tâche « Préparer l'environnement de build » les crée). L'exécutable est produit dans `BUILD\PACMAN.EXE`.
 
-Options du compilateur : `-ml -2 -O2 -G -Z -d -N-`. **Toujours `-2`, jamais `-3`** : le code 386 plante sur un 286.
+### Avec l'IDE Borland C++ 3.1
+
+Deux projets sont disponibles :
+
+| Dossier | Variante |
+|---|---|
+| `PROJECT\RELEASE` | version optimisée, identique à celle produite par `make` |
+| `PROJECT\DEBUG` | version avec informations de débogage, comme `make -DDEBUG` |
+
+La tâche VSCode « Ouvre DOS » ouvre DOSBox avec le compilateur dans le `PATH`. Lancer ensuite `bc`, puis ouvrir le fichier `.PRJ` voulu (**Project > Open project**).
+
+- Après un changement de variante, faire **Compile > Build all**.
+- Les assets doivent être à côté de l'exécutable (`make deploy`).
+- Pour déboguer dans l'IDE, régler **Options > Debugger > Program Heap Size** à 256 Ko : avec 64 Ko, le chargement des graphismes échoue.
+- Tout nouveau `.CPP` doit être ajouté à `BUILD_OBJS` dans le `MAKEFILE` **et** dans les deux projets.
+
+Options du compilateur :
+
+- RELEASE : `-ml -2 -O2 -G -Z -d -N-`
+- DEBUG : `-ml -2 -Od -N- -v -DDEBUG` (sans optimisation, donc nettement plus lent)
+
+**Toujours `-2`, jamais `-3`** : le code 386 plante sur un 286.
 
 ## Organisation du projet
 
@@ -93,6 +139,7 @@ TOOLS\          scripts de conversion et de génération ; voir LISEZMOI.TXT
 TESTS\          tests de la logique de jeu, sur PC hôte ; voir LISEZMOI.TXT
 BUILD\          exécutable et assets copiés
 OBJ\            fichiers objets
+PROJECT\        projets de l'IDE Borland C++ 3.1 (DEBUG et RELEASE)
 ```
 
 Le labyrinthe logique, la palette et le dessin du labyrinthe sont **intégrés dans l'exécutable** (`MAZEDATA.H`, `PALDATA.H`, `MAZEGFX.H`, générés par `TOOLS\EMBED.PY`). `MAZE.DAT` n'est donc pas livré avec le jeu.

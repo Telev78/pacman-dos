@@ -27,7 +27,7 @@ SND_DIR   = .\ASSETS\SOUNDS
 EXE       = PACMAN.EXE
 
 # Chemins Borland C++ 3.1
-BC_PATH  = C:\BORLANDC
+BC_PATH  = D:
 INCLUDES = -I$(BC_PATH)\INCLUDE -I$(SRC_DIR)
 LIBS     = -L$(BC_PATH)\LIB
 CC       = bcc
@@ -38,7 +38,7 @@ CC       = bcc
 
 # Release par defaut ; DEBUG si l'on lance : make -DDEBUG
 !ifdef DEBUG
-CFLAGS = -ml -2 -O2 -G -Z -d -N- -DDEBUG $(INCLUDES)
+CFLAGS = -ml -2 -Od -N- -v -DDEBUG $(INCLUDES)
 !else
 CFLAGS = -ml -2 -O2 -G -Z -d -N- $(INCLUDES)
 !endif

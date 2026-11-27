@@ -4,17 +4,20 @@
         {
             "label": "Préparer l'environnement de build",
             "type": "shell",
+            "options": {
+                "env": { "BORLAND_PATH": "${config:borland.path}" }
+            },
             "windows": {
                 "command": "powershell",
                 "args": [
                     "-Command",
-                    "if (-not (Test-Path 'BORLANDC')) { Write-Host '[ERREUR] Le dossier BORLANDC est introuvable !' -ForegroundColor Red; exit 1 }; if (-not (Test-Path 'BUILD')) { New-Item -ItemType Directory -Path 'BUILD' | Out-Null }; if (-not (Test-Path 'OBJ')) { New-Item -ItemType Directory -Path 'OBJ' | Out-Null }"
+                    "if (-not $env:BORLAND_PATH -or -not (Test-Path (Join-Path $env:BORLAND_PATH BIN\\BCC.EXE))) { Write-Host [ERREUR] - Compilateur introuvable - verifiez borland.path dans vos reglages utilisateur -ForegroundColor Red; exit 1 }; if (-not (Test-Path BUILD)) { New-Item -ItemType Directory -Path BUILD | Out-Null }; if (-not (Test-Path OBJ)) { New-Item -ItemType Directory -Path OBJ | Out-Null }"
                 ]
             },
             "linux": {
                 "command": "bash",
                 "args": [
-                    "-c", "if [ ! -d \"BORLANDC\" ] && [ ! -d \"borlandc\" ]; then echo \"[ERREUR] Le dossier BORLANDC est introuvable !\"; exit 1; fi; mkdir -p BUILD OBJ"
+                    "-c", "if [ -z \"$(find \"$BORLAND_PATH\" -maxdepth 2 -ipath '*/bin/bcc.exe' 2>/dev/null)\" ]; then echo \"[ERREUR] Compilateur introuvable : verifiez borland.path dans vos reglages utilisateur\"; exit 1; fi; mkdir -p BUILD OBJ"
                 ]
             },
             "problemMatcher": []
@@ -28,7 +31,8 @@
                 "args": [
                     "-conf", "${config:dosbox.windows.configPath}",
                     "-c", "mount c \"${workspaceFolder}\"",
-                    "-c", "set PATH=%PATH%;c:\\borlandc\\bin",
+                    "-c", "mount d \"${config:borland.path}\"",
+                    "-c", "set PATH=%PATH%;d:\\bin",
                     "-c", "c:",
                     "-c", "make -DDEBUG > ..\\build\\log.txt",
                     "-c", "type ..\\build\\log.txt",
@@ -41,7 +45,8 @@
                 "args": [
                     "-conf", "${config:dosbox.linux.configPath}",
                     "-c", "mount c \"${workspaceFolder}\"",
-                    "-c", "set PATH=%PATH%;c:\\borlandc\\bin",
+                    "-c", "mount d \"${config:borland.path}\"",
+                    "-c", "set PATH=%PATH%;d:\\bin",
                     "-c", "c:",
                     "-c", "make -DDEBUG > ..\\build\\log.txt",
                     "-c", "type ..\\build\\log.txt",
@@ -64,7 +69,8 @@
                 "args": [
                     "-conf", "${config:dosbox.windows.configPath}",
                     "-c", "mount c \"${workspaceFolder}\"",
-                    "-c", "set PATH=%PATH%;c:\\borlandc\\bin",
+                    "-c", "mount d \"${config:borland.path}\"",
+                    "-c", "set PATH=%PATH%;d:\\bin",
                     "-c", "c:",
                     "-c", "make > ..\\build\\log.txt",
                     "-c", "type ..\\build\\log.txt",
@@ -77,7 +83,8 @@
                 "args": [
                     "-conf", "${config:dosbox.linux.configPath}",
                     "-c", "mount c \"${workspaceFolder}\"",
-                    "-c", "set PATH=%PATH%;c:\\borlandc\\bin",
+                    "-c", "mount d \"${config:borland.path}\"",
+                    "-c", "set PATH=%PATH%;d:\\bin",
                     "-c", "c:",
                     "-c", "make > ..\\build\\log.txt",
                     "-c", "type ..\\build\\log.txt",
@@ -99,7 +106,6 @@
                 "args": [
                     "-conf", "${config:dosbox.windows.configPath}",
                     "-c", "mount c \"${workspaceFolder}\"",
-                    "-c", "set PATH=%PATH%;c:\\borlandc\\bin",
                     "-c", "c:",
                     "-c", "cd build",
                     "-c", "PACMAN.EXE",
@@ -111,7 +117,6 @@
                 "args": [
                     "-conf", "${config:dosbox.linux.configPath}",
                     "-c", "mount c \"${workspaceFolder}\"",
-                    "-c", "set PATH=%PATH%;c:\\borlandc\\bin",
                     "-c", "c:",
                     "-c", "cd build",
                     "-c", "PACMAN.EXE",
@@ -132,7 +137,8 @@
                 "args": [
                     "-conf", "${config:dosbox.windows.configPath}",
                     "-c", "mount c \"${workspaceFolder}\"",
-                    "-c", "set PATH=%PATH%;c:\\borlandc\\bin",
+                    "-c", "mount d \"${config:borland.path}\"",
+                    "-c", "set PATH=%PATH%;d:\\bin",
                     "-c", "c:",
                     "-c", "make clean",
                     "-c", "pause",
@@ -144,7 +150,8 @@
                 "args": [
                     "-conf", "${config:dosbox.linux.configPath}",
                     "-c", "mount c \"${workspaceFolder}\"",
-                    "-c", "set PATH=%PATH%;c:\\borlandc\\bin",
+                    "-c", "mount d \"${config:borland.path}\"",
+                    "-c", "set PATH=%PATH%;d:\\bin",
                     "-c", "c:",
                     "-c", "make clean",
                     "-c", "pause",
@@ -162,7 +169,8 @@
                 "args": [
                     "-conf", "${config:dosbox.windows.configPath}",
                     "-c", "mount c \"${workspaceFolder}\"",
-                    "-c", "set PATH=%PATH%;c:\\borlandc\\bin",
+                    "-c", "mount d \"${config:borland.path}\"",
+                    "-c", "set PATH=%PATH%;d:\\bin",
                     "-c", "c:",
                     "-c", "cd build"
                 ]
@@ -172,7 +180,8 @@
                 "args": [
                     "-conf", "${config:dosbox.linux.configPath}",
                     "-c", "mount c \"${workspaceFolder}\"",
-                    "-c", "set PATH=%PATH%;c:\\borlandc\\bin",
+                    "-c", "mount d \"${config:borland.path}\"",
+                    "-c", "set PATH=%PATH%;d:\\bin",
                     "-c", "c:",
                     "-c", "cd build"
                 ]
