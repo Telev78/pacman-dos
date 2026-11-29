@@ -11,13 +11,13 @@
                 "command": "powershell",
                 "args": [
                     "-Command",
-                    "if (-not $env:BORLAND_PATH -or -not (Test-Path (Join-Path $env:BORLAND_PATH BIN\\BCC.EXE))) { Write-Host [ERREUR] - Compilateur introuvable - verifiez borland.path dans vos reglages utilisateur -ForegroundColor Red; exit 1 }; if (-not (Test-Path BUILD)) { New-Item -ItemType Directory -Path BUILD | Out-Null }; if (-not (Test-Path OBJ)) { New-Item -ItemType Directory -Path OBJ | Out-Null }"
+                    "if (-not $env:BORLAND_PATH -or -not (Test-Path (Join-Path $env:BORLAND_PATH BORLANDC\\BIN\\BCC.EXE))) { Write-Host [ERREUR] - Compilateur introuvable - verifiez borland.path dans vos reglages utilisateur -ForegroundColor Red; exit 1 }; if (-not (Test-Path BUILD)) { New-Item -ItemType Directory -Path BUILD | Out-Null }; if (-not (Test-Path OBJ)) { New-Item -ItemType Directory -Path OBJ | Out-Null }"
                 ]
             },
             "linux": {
                 "command": "bash",
                 "args": [
-                    "-c", "if [ -z \"$(find \"$BORLAND_PATH\" -maxdepth 2 -ipath '*/bin/bcc.exe' 2>/dev/null)\" ]; then echo \"[ERREUR] Compilateur introuvable : verifiez borland.path dans vos reglages utilisateur\"; exit 1; fi; mkdir -p BUILD OBJ"
+                    "-c", "if [ -z \"$(find \"$BORLAND_PATH\" -maxdepth 3 -ipath '*/borlandc/bin/bcc.exe' 2>/dev/null)\" ]; then echo \"[ERREUR] Compilateur introuvable : verifiez borland.path dans vos reglages utilisateur\"; exit 1; fi; mkdir -p BUILD OBJ"
                 ]
             },
             "problemMatcher": []
@@ -30,10 +30,10 @@
                 "command": "${config:dosbox.windows.installPath}\\${config:dosbox.windows.executableName}",
                 "args": [
                     "-conf", "${config:dosbox.windows.configPath}",
-                    "-c", "mount c \"${workspaceFolder}\"",
-                    "-c", "mount d \"${config:borland.path}\"",
-                    "-c", "set PATH=%PATH%;d:\\bin",
-                    "-c", "c:",
+                    "-c", "mount d \"${workspaceFolder}\"",
+                    "-c", "mount c \"${config:borland.path}\"",
+                    "-c", "set PATH=%PATH%;c:\\BORLANDC\\BIN",
+                    "-c", "d:",
                     "-c", "make -DDEBUG > ..\\build\\log.txt",
                     "-c", "type ..\\build\\log.txt",
                     "-c", "pause",
@@ -44,10 +44,10 @@
                 "command": "${config:dosbox.linux.binaryName}",
                 "args": [
                     "-conf", "${config:dosbox.linux.configPath}",
-                    "-c", "mount c \"${workspaceFolder}\"",
-                    "-c", "mount d \"${config:borland.path}\"",
-                    "-c", "set PATH=%PATH%;d:\\bin",
-                    "-c", "c:",
+                    "-c", "mount d \"${workspaceFolder}\"",
+                    "-c", "mount c \"${config:borland.path}\"",
+                    "-c", "set PATH=%PATH%;c:\\BORLANDC\\BIN",
+                    "-c", "d:",
                     "-c", "make -DDEBUG > ..\\build\\log.txt",
                     "-c", "type ..\\build\\log.txt",
                     "-c", "pause",
@@ -68,10 +68,10 @@
                 "command": "${config:dosbox.windows.installPath}\\${config:dosbox.windows.executableName}",
                 "args": [
                     "-conf", "${config:dosbox.windows.configPath}",
-                    "-c", "mount c \"${workspaceFolder}\"",
-                    "-c", "mount d \"${config:borland.path}\"",
-                    "-c", "set PATH=%PATH%;d:\\bin",
-                    "-c", "c:",
+                    "-c", "mount d \"${workspaceFolder}\"",
+                    "-c", "mount c \"${config:borland.path}\"",
+                    "-c", "set PATH=%PATH%;c:\\BORLANDC\\BIN",
+                    "-c", "d:",
                     "-c", "make > ..\\build\\log.txt",
                     "-c", "type ..\\build\\log.txt",
                     "-c", "pause",
@@ -82,10 +82,10 @@
                 "command": "${config:dosbox.linux.binaryName}",
                 "args": [
                     "-conf", "${config:dosbox.linux.configPath}",
-                    "-c", "mount c \"${workspaceFolder}\"",
-                    "-c", "mount d \"${config:borland.path}\"",
-                    "-c", "set PATH=%PATH%;d:\\bin",
-                    "-c", "c:",
+                    "-c", "mount d \"${workspaceFolder}\"",
+                    "-c", "mount c \"${config:borland.path}\"",
+                    "-c", "set PATH=%PATH%;c:\\BORLANDC\\BIN",
+                    "-c", "d:",
                     "-c", "make > ..\\build\\log.txt",
                     "-c", "type ..\\build\\log.txt",
                     "-c", "pause",
@@ -105,8 +105,9 @@
                 "command": "${config:dosbox.windows.installPath}\\${config:dosbox.windows.executableName}",
                 "args": [
                     "-conf", "${config:dosbox.windows.configPath}",
-                    "-c", "mount c \"${workspaceFolder}\"",
-                    "-c", "c:",
+                    "-c", "mount d \"${workspaceFolder}\"",
+                    "-c", "mount c \"${config:borland.path}\"",
+                    "-c", "d:",
                     "-c", "cd build",
                     "-c", "PACMAN.EXE",
                     "-c", "exit"
@@ -116,8 +117,9 @@
                 "command": "${config:dosbox.linux.binaryName}",
                 "args": [
                     "-conf", "${config:dosbox.linux.configPath}",
-                    "-c", "mount c \"${workspaceFolder}\"",
-                    "-c", "c:",
+                    "-c", "mount d \"${workspaceFolder}\"",
+                    "-c", "mount c \"${config:borland.path}\"",
+                    "-c", "d:",
                     "-c", "cd build",
                     "-c", "PACMAN.EXE",
                     "-c", "exit"
@@ -136,10 +138,10 @@
                 "command": "${config:dosbox.windows.installPath}\\${config:dosbox.windows.executableName}",
                 "args": [
                     "-conf", "${config:dosbox.windows.configPath}",
-                    "-c", "mount c \"${workspaceFolder}\"",
-                    "-c", "mount d \"${config:borland.path}\"",
-                    "-c", "set PATH=%PATH%;d:\\bin",
-                    "-c", "c:",
+                    "-c", "mount d \"${workspaceFolder}\"",
+                    "-c", "mount c \"${config:borland.path}\"",
+                    "-c", "set PATH=%PATH%;c:\\BORLANDC\\BIN",
+                    "-c", "d:",
                     "-c", "make clean",
                     "-c", "pause",
                     "-c", "exit"
@@ -149,10 +151,10 @@
                 "command": "${config:dosbox.linux.binaryName}",
                 "args": [
                     "-conf", "${config:dosbox.linux.configPath}",
-                    "-c", "mount c \"${workspaceFolder}\"",
-                    "-c", "mount d \"${config:borland.path}\"",
-                    "-c", "set PATH=%PATH%;d:\\bin",
-                    "-c", "c:",
+                    "-c", "mount d \"${workspaceFolder}\"",
+                    "-c", "mount c \"${config:borland.path}\"",
+                    "-c", "set PATH=%PATH%;c:\\BORLANDC\\BIN",
+                    "-c", "d:",
                     "-c", "make clean",
                     "-c", "pause",
                     "-c", "exit"
@@ -168,10 +170,10 @@
                 "command": "${config:dosbox.windows.installPath}\\${config:dosbox.windows.executableName}",
                 "args": [
                     "-conf", "${config:dosbox.windows.configPath}",
-                    "-c", "mount c \"${workspaceFolder}\"",
-                    "-c", "mount d \"${config:borland.path}\"",
-                    "-c", "set PATH=%PATH%;d:\\bin",
-                    "-c", "c:",
+                    "-c", "mount d \"${workspaceFolder}\"",
+                    "-c", "mount c \"${config:borland.path}\"",
+                    "-c", "set PATH=%PATH%;c:\\BORLANDC\\BIN",
+                    "-c", "d:",
                     "-c", "cd build"
                 ]
             },
@@ -179,10 +181,10 @@
                 "command": "${config:dosbox.linux.binaryName}",
                 "args": [
                     "-conf", "${config:dosbox.linux.configPath}",
-                    "-c", "mount c \"${workspaceFolder}\"",
-                    "-c", "mount d \"${config:borland.path}\"",
-                    "-c", "set PATH=%PATH%;d:\\bin",
-                    "-c", "c:",
+                    "-c", "mount d \"${workspaceFolder}\"",
+                    "-c", "mount c \"${config:borland.path}\"",
+                    "-c", "set PATH=%PATH%;c:\\BORLANDC\\BIN",
+                    "-c", "d:",
                     "-c", "cd build"
                 ]
             },

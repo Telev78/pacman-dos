@@ -70,7 +70,28 @@ PACMAN [/T] [/D] [/S:sb|adlib|speaker|none] [/B] [/SB[:FILE.RAW]]
 
 ## Building
 
-Prerequisites: **Borland C++ 3.1** and **DOSBox** (DOSBox, DOSBox-X, DOSBox Staging...). The compiler folder can be anywhere on your machine, outside the project, and can be shared by several projects.
+### Prerequisites
+
+* **DOSBox**, or a variant (DOSBox-X, DOSBox Staging...).
+* The **Borland C++ 3.1** installation folder (`BORLANDC`), with its subfolders:
+  ```text
+  BORLANDC/
+  ├── BIN/
+  ├── INCLUDE/
+  ├── LIB/
+  └── BGI/
+  ```
+
+This folder can be placed **anywhere** on your machine, preferably on its own in a dedicated folder. The `borland.path` user setting points to the folder **that contains** `BORLANDC`, not to `BORLANDC` itself (see below).
+
+For building, two drives are mounted in DOSBox:
+
+| Drive | Content |
+|---|---|
+| `C:` | the folder that contains `BORLANDC` |
+| `D:` | the project root folder |
+
+The VS Code tasks mount them automatically, so the compiler is found in `C:\BORLANDC`, its usual location on a DOS PC, which the makefile expects (`BC_PATH = C:\BORLANDC`).
 
 ### Configuration
 
@@ -79,19 +100,17 @@ Machine-specific locations are set in your VSCode **user** `settings.json` (`Ctr
 Windows:
 
 ```json
-"dosbox.windows.installPath": "F:\\DOSBox-X",
-"dosbox.windows.executableName": "dosbox-x.exe",
-"borland.path": "F:\\Dev\\BORLANDC"
+"dosbox.windows.installPath":  "C:\\Path\\To\\DOSBox",
+"dosbox.windows.executableName": "dosbox.exe",
+"borland.path": "C:\\Path\\To\\Tools"
 ```
 
 Linux (absolute path, no `~`):
 
 ```json
 "dosbox.linux.binaryName": "dosbox",
-"borland.path": "/home/<name>/dev/BORLANDC"
+"borland.path": "/home/<name>/dev/tools"
 ```
-
-In DOSBox, the project is mounted as `C:` and the compiler as `D:`.
 
 ### With VSCode
 
@@ -135,8 +154,8 @@ Compiler options:
 SRC\            C++ sources (game logic in classes, rendering, sound, drivers); TEXTS.H gathers all texts
 ASSETS\GRAPHICS PNG sheets (sources), generated .DAT files, palette, maze (MAZE.TXT); see README.TXT
 ASSETS\SOUNDS   .WAV sounds (sources), .RAW files generated for the Sound Blaster
-TOOLS\          conversion and generation scripts; see README.TXT
-TESTS\          game logic tests, run on a host PC; see README.TXT
+TOOLS\          conversion and generation scripts; see LISEZMOI.TXT
+TESTS\          game logic tests, run on a host PC; see LISEZMOI.TXT
 BUILD\          executable and copied assets
 OBJ\            object files
 PROJECT\        Borland C++ 3.1 IDE projects (DEBUG and RELEASE)
@@ -154,7 +173,7 @@ The logical maze, the palette and the maze drawing are **embedded in the executa
 | the WAVs (PC speaker and AdLib) | `WAV2SEQ.PY` | rebuild |
 | a text (screen, console, reports) | `SRC\TEXTS.H` | rebuild |
 
-Each script is described in detail in `TOOLS\README.TXT`.
+Each script is described in detail in `TOOLS\LISEZMOI.TXT`.
 
 ## Texts
 
@@ -162,7 +181,7 @@ All the game's texts are in `SRC\TEXTS.H`: screens, console messages, test repor
 
 ## Tests
 
-The logic tests (ghosts, ghost house, fruit, waves, demo) run on a PC with g++: `sh TESTS/RUN_TESTS.SH`. See `TESTS\README.TXT`.
+The logic tests (ghosts, ghost house, fruit, waves, demo) run on a PC with g++: `sh TESTS/RUN_TESTS.SH`. See `TESTS\LISEZMOI.TXT`.
 
 ## Shipping on a 360 KB floppy
 

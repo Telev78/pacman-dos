@@ -70,7 +70,28 @@ PACMAN [/T] [/D] [/S:sb|adlib|speaker|none] [/B] [/SB[:FICHIER.RAW]]
 
 ## Compiler
 
-Prérequis : **Borland C++ 3.1** et **DOSBox** (DOSBox, DOSBox-X, DOSBox Staging...). Le dossier du compilateur peut se trouver n'importe où sur la machine, hors du projet, et servir à plusieurs projets.
+### Prérequis
+
+* **DOSBox**, ou une variante (DOSBox-X, DOSBox Staging...).
+* Le dossier d'installation de **Borland C++ 3.1** (`BORLANDC`), avec ses sous-dossiers :
+  ```text
+  BORLANDC/
+  ├── BIN/
+  ├── INCLUDE/
+  ├── LIB/
+  └── BGI/
+  ```
+
+Ce dossier peut être placé **n'importe où** sur votre machine, de préférence seul dans un dossier dédié. Le réglage utilisateur `borland.path` désigne le dossier **qui contient** `BORLANDC`, et non `BORLANDC` lui-même (voir ci-dessous).
+
+Pour la compilation, deux lecteurs sont montés dans DOSBox :
+
+| Lecteur | Contenu |
+|---|---|
+| `C:` | le dossier qui contient `BORLANDC` |
+| `D:` | le dossier racine du projet |
+
+Les tâches VS Code font ce montage automatiquement, et le compilateur se trouve ainsi dans `C:\BORLANDC`, son emplacement habituel sur un PC sous DOS, attendu par le makefile (`BC_PATH = C:\BORLANDC`).
 
 ### Configuration
 
@@ -79,19 +100,17 @@ Les emplacements propres à chaque machine se définissent dans le `settings.jso
 Windows :
 
 ```json
-"dosbox.windows.installPath": "F:\\DOSBox-X",
-"dosbox.windows.executableName": "dosbox-x.exe",
-"borland.path": "F:\\Dev\\BORLANDC"
+"dosbox.windows.installPath":  "C:\\Chemin\\Vers\\DOSBox",
+"dosbox.windows.executableName": "dosbox.exe",
+"borland.path": "C:\\Chemin\\Vers\\Outils"
 ```
 
 Linux (chemin absolu, sans `~`) :
 
 ```json
 "dosbox.linux.binaryName": "dosbox",
-"borland.path": "/home/<nom>/dev/BORLANDC"
+"borland.path": "/home/<nom>/dev/outils"
 ```
-
-Sous DOSBox, le projet est monté en `C:` et le compilateur en `D:`.
 
 ### Avec VSCode
 
