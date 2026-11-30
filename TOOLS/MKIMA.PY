@@ -1,21 +1,30 @@
 #!/usr/bin/env python3
-"""MKIMA.PY - cree l'image disquette PACMAN.IMA (360 Ko, FAT12) avec les fichiers du jeu.
+"""MKIMA.PY - cree les images disquette PACMAN-360.IMA (360 Ko) et PACMAN-720.IMA (720 Ko), FAT12, avec les
+fichiers du jeu.
 
 Usage (depuis la racine du projet) :
-    python TOOLS/MKIMA.PY [DOSSIER_BUILD] [SORTIE.IMA] [--label NOM]
+    python TOOLS/MKIMA.PY [DOSSIER_BUILD] [SORTIE.IMA] [--format 360|720|all] [--label NOM]
 
     DOSSIER_BUILD  dossier contenant PACMAN.EXE et les assets (defaut : BUILD)
-    SORTIE.IMA     image produite (defaut : DEPLOY/PACMAN.IMA, dossier cree si besoin)
+    SORTIE.IMA     image produite ; seulement avec un format unique (defaut : DEPLOY/PACMAN-<format>.IMA,
+                   dossier cree si besoin)
+    --format       360 : disquette 5"1/4 double face double densite, 40 pistes (lecteurs 360 Ko et 1,2 Mo)
+                   720 : disquette 3"1/2 double densite, 80 pistes (lecteurs 720 Ko et 1,44 Mo)
+                   all : les deux (defaut)
 
-Format : disquette 5"1/4 double face, 40 pistes, 9 secteurs, 512 octets/secteur, 720 secteurs,
-2 secteurs par cluster, 2 FAT, 112 entrees racine, octet media FD (BPB compatible DOS 2.x a 6.x).
+Geometrie des formats (BPB compatible DOS 2.x a 6.x) :
+    360 Ko : 512 octets/secteur, 9 secteurs/piste, 2 faces, 720 secteurs, 2 secteurs/cluster,
+             2 FAT de 2 secteurs, 112 entrees racine, octet media FD
+    720 Ko : 512 octets/secteur, 9 secteurs/piste, 2 faces, 1440 secteurs, 2 secteurs/cluster,
+             2 FAT de 3 secteurs, 112 entrees racine, octet media F9
 Le secteur de boot porte un BPB de DOS 3.3 ("MSDOS3.3") et un petit programme d'amorce qui affiche
 un message : la disquette n'est PAS amorcable (IO.SYS, MSDOS.SYS et COMMAND.COM ne tiendraient pas
-avec le jeu sur 360 Ko).  On demarre le PC sur une autre disquette ou un disque dur, puis A:\\PACMAN.
+avec le jeu sur 360 Ko ; on garde le meme principe sur 720 Ko). On demarre le PC sur une autre disquette
+ou un disque dur, puis A:\\PACMAN.
 
 Fichiers copies : PACMAN.EXE d'abord, puis les .DAT et .RAW du dossier.  Exclus : MAZE.DAT (integre
-a l'exe), HISCORE.DAT (cree par le jeu), fichiers de diagnostic (.TXT).  Tous les fichiers (et le label) portent la meme date : le jour de la creation, a 00:00:00.
-Python 3 seul, aucune dependance.
+a l'exe), HISCORE.DAT (cree par le jeu), fichiers de diagnostic (.TXT).  Tous les fichiers (et le label)
+portent la meme date : le jour de la creation, a 00:00:00.  Python 3 seul, aucune dependance.
 """
 import os
 import struct
@@ -23,17 +32,19 @@ import sys
 import time
 
 SECTOR = 512
-SPC = 2                       # secteurs par cluster
+SPC = 2                       # secteurs par cluster (identique sur 360 Ko et 720 Ko)
 CLUSTER = SECTOR * SPC        # 1024 octets
-TOTAL_SECTORS = 720
 RESERVED = 1
 NFATS = 2
-SPF = 2                       # secteurs par FAT (354 clusters * 1,5 octet = 531 octets -> 2 secteurs)
 ROOT_ENTRIES = 112
 ROOT_SECTORS = ROOT_ENTRIES * 32 // SECTOR            # 7
-DATA_START = RESERVED + NFATS * SPF + ROOT_SECTORS    # 12
-CLUSTERS = (TOTAL_SECTORS - DATA_START) // SPC        # 354
-MEDIA = 0xFD
+# nom -> (secteurs au total, secteurs par FAT, octet media)
+FORMATS = {
+    "360": (720, 2, 0xFD),    # 40 pistes : 354 clusters, FAT de 531 octets -> 2 secteurs
+    "720": (1440, 3, 0xF9),   # 80 pistes : 713 clusters, FAT de 1070 octets -> 3 secteurs
+}
+SPT = 9                       # secteurs par piste
+HEADS = 2
 EXCLUDED = {"MAZE.DAT", "HISCORE.DAT"}
 KEEP_EXT = {".EXE", ".DAT", ".RAW"}
 
@@ -42,13 +53,14 @@ MESSAGE = (b"\r\nNot a bootable disk (PAC-MAN DOS)."
            b"\r\nPress a key to retry...\r\n\0")
 
 
-def boot_sector(label):
+def boot_sector(fmt):
     """Secteur de boot : saut, BPB DOS 3.3, programme d'amorce qui affiche MESSAGE puis relance (INT 19h)."""
+    total, spf, media = FORMATS[fmt]
     b = bytearray(SECTOR)
     b[0:3] = b"\xEB\x22\x90"                       # jmp short 0x24 ; nop
     b[3:11] = b"MSDOS3.3"
     struct.pack_into("<HBHBHHBHHH", b, 0x0B, SECTOR, SPC, RESERVED, NFATS, ROOT_ENTRIES,
-                     TOTAL_SECTORS, MEDIA, SPF, 9, 2)
+                     total, media, spf, SPT, HEADS)
     # 0x1C..0x23 : secteurs caches (4 octets) + total sur 32 bits (4 octets), a zero
     code = bytearray()
     code += b"\xFA\x31\xC0\x8E\xD0\xBC\x00\x7C\xFB"        # cli ; xor ax,ax ; mov ss,ax ; mov sp,7C00 ; sti
@@ -111,11 +123,15 @@ def list_files(folder):
     return exe + [n for n in names if n.upper() != "PACMAN.EXE"]
 
 
-def build(folder, out, label):
+def build(folder, out, fmt, label):
+    """Ecrit l'image du format fmt ("360" ou "720") dans out."""
+    total, spf, media = FORMATS[fmt]
+    data_start = RESERVED + NFATS * spf + ROOT_SECTORS
+    clusters = (total - data_start) // SPC
     files = list_files(folder)
     stamp = dos_datetime()
-    fat = bytearray(SPF * SECTOR)
-    fat[0:3] = bytes([MEDIA, 0xFF, 0xFF])
+    fat = bytearray(spf * SECTOR)
+    fat[0:3] = bytes([media, 0xFF, 0xFF])
     root = bytearray()
     data = bytearray()
     nxt = 2
@@ -126,8 +142,8 @@ def build(folder, out, label):
         path = os.path.join(folder, fn)
         content = open(path, "rb").read()
         nclu = max(1, -(-len(content) // CLUSTER)) if content else 0
-        if nxt - 2 + nclu > CLUSTERS:
-            raise SystemExit("disquette pleine : %s ne tient pas (%d clusters libres)" % (fn, CLUSTERS - (nxt - 2)))
+        if nxt - 2 + nclu > clusters:
+            raise SystemExit("disquette %s Ko pleine : %s ne tient pas (%d clusters libres)" % (fmt, fn, clusters - (nxt - 2)))
         first = nxt if nclu else 0
         for k in range(nclu):
             fat12_set(fat, nxt + k, nxt + k + 1 if k < nclu - 1 else 0xFFF)
@@ -137,36 +153,46 @@ def build(folder, out, label):
         data += content + bytes(nclu * CLUSTER - len(content))
     if len(root) > ROOT_ENTRIES * 32:
         raise SystemExit("trop de fichiers pour le repertoire racine")
-    img = bytearray(TOTAL_SECTORS * SECTOR)
-    img[0:SECTOR] = boot_sector(label)
+    img = bytearray(total * SECTOR)
+    img[0:SECTOR] = boot_sector(fmt)
     for k in range(NFATS):
-        off = (RESERVED + k * SPF) * SECTOR
+        off = (RESERVED + k * spf) * SECTOR
         img[off:off + len(fat)] = fat
-    off = (RESERVED + NFATS * SPF) * SECTOR
+    off = (RESERVED + NFATS * spf) * SECTOR
     img[off:off + len(root)] = root
-    off = DATA_START * SECTOR
+    off = data_start * SECTOR
     img[off:off + len(data)] = data
     with open(out, "wb") as f:
         f.write(img)
     used = nxt - 2
-    print("%s : %d fichiers, %d Ko utilises, %d Ko libres" % (out, len(files), used, CLUSTERS - used))
-    for fn in files:
-        print("  " + fn)
-    if CLUSTERS - used < 1:
+    print("%s : disquette %s Ko, %d fichiers, %d Ko utilises, %d Ko libres" % (out, fmt, len(files), used, clusters - used))
+    if clusters - used < 1:
         print("ATTENTION : aucun cluster libre, HISCORE.DAT ne pourra pas etre cree")
 
 
 def main():
     args = sys.argv[1:]
     label = "PACMAN"
-    if "--label" in args:
-        i = args.index("--label")
-        label = args[i + 1][:11].upper() if i + 1 < len(args) else label
-        del args[i:i + 2]
+    fmt = "all"
+    for opt in ("--label", "--format"):
+        if opt in args:
+            i = args.index(opt)
+            val = args[i + 1] if i + 1 < len(args) else ""
+            del args[i:i + 2]
+            if opt == "--label":
+                label = val[:11].upper() or label
+            else:
+                fmt = val
+    if fmt not in FORMATS and fmt != "all":
+        raise SystemExit("format inconnu : %r (360, 720 ou all)" % fmt)
+    formats = sorted(FORMATS) if fmt == "all" else [fmt]
     folder = args[0] if args else "BUILD"
-    out = args[1] if len(args) > 1 else os.path.join("DEPLOY", "PACMAN.IMA")
-    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
-    build(folder, out, label)
+    if len(args) > 1 and len(formats) > 1:
+        raise SystemExit("un nom de sortie n'est possible qu'avec --format 360 ou --format 720")
+    for f in formats:
+        out = args[1] if len(args) > 1 else os.path.join("DEPLOY", "PACMAN-%s.IMA" % f)
+        os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+        build(folder, out, f, label)
 
 
 if __name__ == "__main__":

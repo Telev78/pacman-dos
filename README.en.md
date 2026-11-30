@@ -41,7 +41,7 @@ TITLE.DAT  INTER.DAT   LOGO.DAT                                      (optional)
 *.RAW                                                                (16 Sound Blaster sounds, optional)
 ```
 
-If a required `.DAT` file is missing, the game falls back to debug graphics. Without the `.RAW` files, it uses AdLib or the PC speaker.
+If a required `.DAT` file is missing, the game stops with an error message (the debug build falls back to debug graphics instead). Without the `.RAW` files, it uses AdLib or the PC speaker.
 
 ### Keys
 
@@ -51,22 +51,34 @@ If a required `.DAT` file is missing, the game falls back to debug graphics. Wit
 | `1` / `2` | Start a 1- or 2-player game (from the title, attract or demo screen) |
 | `Enter` / `Space` | Skip the title screen |
 | `P` | Pause |
-| `T` | Show the ghosts' targets (debug aid) |
 | `Esc` | Back to the attract screen; quits from the attract screen |
 
 ### Command-line options
 
 ```
-PACMAN [/T] [/D] [/S:sb|adlib|speaker|none] [/B] [/SB[:FILE.RAW]]
+PACMAN [/S:sb|adlib|speaker|none] [/?]
 ```
 
 | Option | Purpose |
 |---|---|
 | `/S:sb`, `/S:adlib`, `/S:speaker`, `/S:none` | Force an audio driver (default: automatic detection) |
-| `/D` | Debug graphics |
+| `/?` | Show help and the version number |
+
+The version number is set in `SRC\TEXTS.H` (`GAME_VERSION`); it shows in the help and on the attract screen.
+
+#### Debug build options
+
+These options, the `T` key and the diagnostic logs exist **only in the debug build** (`make -DDEBUG`): they are not in the release executable, which stays smaller.
+
+| Option or key | Purpose |
+|---|---|
+| `/D` | Debug graphics (also used when assets are missing) |
 | `/T` | Video mode test (no assets required) |
 | `/B` | Micro-benchmark (writes `BENCH.TXT`) |
 | `/SB[:FILE.RAW]` | Sound Blaster test (DSP, IRQ, DMA), report in `SBTEST.TXT`, then exit |
+| `T` (in game) | Show the ghosts' targets and the main loop profile |
+| `I` (title or attract screen) | Play the 3 intermissions in a row |
+| (automatic) | `GHOSTLOG.TXT`: abnormal ghost moves; `PROF.TXT`: profile written on exit |
 
 ## Building
 
@@ -118,7 +130,7 @@ The tasks (`.vscode/tasks.json`) mount the project and the compiler in DOSBox, t
 
 ```
 make                 RELEASE build; also copies the assets to BUILD\
-make -DDEBUG         DEBUG build (profiling, intermission test with the I key, ...)
+make -DDEBUG         DEBUG build (/D /T /B /SB options, T and I keys, profiling, logs)
 make deploy          only copies the assets to BUILD\
 make clean           deletes the .OBJ files and the executable
 ```
@@ -179,13 +191,10 @@ Each script is described in detail in `TOOLS\LISEZMOI.TXT`.
 
 All the game's texts are in `SRC\TEXTS.H`: screens, console messages, test reports, data file names. They are `#define` macros, so they cost no extra byte in the executable. The interface is in English. The game font only contains capital letters, digits and a few symbols: any text shown on screen must stick to them.
 
-## Tests
-
-The logic tests (ghosts, ghost house, fruit, waves, demo) run on a PC with g++: `sh TESTS/RUN_TESTS.SH`. See `TESTS\LISEZMOI.TXT`.
-
-## Shipping on a 360 KB floppy
-
-Copy `PACMAN.EXE` (~78 KB), the `.DAT` files (~62 KB, **without** `MAZE.DAT`) and the 16 `.RAW` files (~206 KB). Clusters are 1 KB, so leave at least 1 KB free so the game can create `HISCORE.DAT`.
+## Credits
+ 
+- **Graphics**: the sprites are a loose adaptation of those uploaded by [SuperJustinBros](https://www.spriters-resource.com/profile/superjustinbros/) on [The Spriters Resource](https://www.spriters-resource.com/).
+- **Sounds**: the sound files are those uploaded by [InTheGrave](https://sounds.spriters-resource.com/profile/inthegrave/) on [The Sounds Resource](https://sounds.spriters-resource.com/).
 
 ## Legal
 

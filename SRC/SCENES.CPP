@@ -160,14 +160,16 @@ static bool8 ready_long;                         /* READY! de 4 s : personnages 
 static bool8 ready_label;                        /* affiche PLAYER ONE / PLAYER TWO */
 static u16 death_ticks;                          /* ticks depuis le contact mortel */
 static u8  death_step;                           /* etape de l'animation de mort (0..11) */
+#ifdef DEBUG
 static bool8 prev_valid;                          /* diagnostic des fantomes (voir check_anomalies) */
+#endif
 static bool8 death_anim;                         /* animation en cours : fantomes caches */
 static u16 victory_ticks;                        /* ticks depuis la derniere gomme */
 static bool8 victory_flash_on;                   /* murs blancs en ce moment */
 static bool8 victory_flashing;                   /* phase de clignotement : fantomes et fruit caches */
 static bool8 paused;
-static bool8 show_targets;                       /* debug : touche T */
 #ifdef DEBUG
+static bool8 show_targets;                       /* debug : touche T (cibles des fantomes) */
 extern char prof_line1[20], prof_line2[20];      /* profil de la boucle principale (MAIN.CPP) */
 u32 prof_ph[4];                                  /* temps de play_draw : restauration, fruit+fantomes, Pac-Man, HUD+textes */
 u32 prof_play_frames;
@@ -239,7 +241,9 @@ static void play_enter(void)
             }
 
     paused = NO;
+#ifdef DEBUG
     prev_valid = NO;
+#endif
     phase = PH_READY;
     ready_long = (bool8)(ready_mode != RM_SHORT);
     ready_label = (bool8)(ready_long && !demo_mode);
@@ -257,6 +261,7 @@ static void play_enter(void)
     if (demo_mode) render_lives(PAGE0_OFS, 0), render_lives(PAGE1_OFS, 0);   /* bandeau du bas vide */
 }
 
+#ifdef DEBUG
 /* ---- diagnostic : note dans GHOSTLOG.TXT un deplacement anormal d'un fantome
    (saut de plus de 3 pixels hors tunnel et hors renaissance des yeux, ou fantome actif dans un mur) ---- */
 static int  prev_px[GHOST_COUNT], prev_py[GHOST_COUNT];
@@ -300,6 +305,7 @@ static void check_anomalies(const PlayerState* p)
     }
     prev_valid = YES;
 }
+#endif /* DEBUG */
 
 /* son de fond : yeux > fantomes bleus > sirene (selon les gommes restantes) */
 static u8 siren_index(u8 level, u16 dots_left)
@@ -351,7 +357,9 @@ static int play_update(void)
         paused = (bool8)!paused;
         if (paused) sound_set_loop(LOOP_NONE);           /* silence pendant la pause ; le fond reprend au tick suivant */
     }
+#ifdef DEBUG
     if (key_pressed_edge(SC_T)) show_targets = (bool8)!show_targets;
+#endif
     if (paused) return SC_STAY;
 
     switch (phase) {
@@ -363,7 +371,9 @@ static int play_update(void)
     case PH_RUN:
         events = world.update(&p->maze, demo_mode ? demo_dir : input_dir(), p->level);
         if (!demo_mode) {
+#ifdef DEBUG
             check_anomalies(p);
+#endif
             if (!world.frozen()) update_background(p);
         }
         p->fruit_flags = world.fruit.flags;
@@ -418,7 +428,9 @@ static int play_update(void)
                 return SC_PLAY;
             }
             world.reset(p->level, YES, p->ghost_dot_counter);  /* meme joueur : vie suivante */
+#ifdef DEBUG
             prev_valid = NO;                                   /* diagnostic : positions de depart, pas un saut */
+#endif
             phase = PH_READY;
             ready_long = NO;
             ready_label = NO;
@@ -573,6 +585,7 @@ static void play_draw(u16 page)
     }
 
     PROF_MARK(pt2);
+#ifdef DEBUG
     if (show_targets) {                                  /* debug : tuile visee par chaque fantome */
         static const u8 gcol[4] = { COL_RED, COL_PINK, COL_CYAN, COL_ORANGE };
         int ttx, tty;
@@ -596,13 +609,12 @@ static void play_draw(u16 page)
             render_marker(page, ttx, tty, gcol[g]);
         }
         render_text_cached(page, 4, MAZE_Y + MAZE_PX_H - 12, mb, COL_WHITE);
-#ifdef DEBUG
         if (prof_line1[0]) {
             render_text(page, 4, MAZE_Y + MAZE_PX_H - 36, prof_line1, COL_WHITE);
             render_text(page, 4, MAZE_Y + MAZE_PX_H - 24, prof_line2, COL_WHITE);
         }
-#endif
     }
+#endif /* DEBUG */
 
     PROF_MARK(pt3);
     if (death_anim) {                                            /* animation de mort */

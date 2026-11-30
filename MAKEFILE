@@ -2,7 +2,9 @@
 #
 # Usage (depuis la racine du projet, sous DOS / DOSBox) :
 #   make               build RELEASE : compile, puis copie les assets dans BUILD
-#   make -DDEBUG       build DEBUG   : ajoute le profil (PROF.TXT), la touche I (intermissions), etc.
+#   make -DDEBUG       build DEBUG   : ajoute les options /D /T /B /SB, les touches T et I, le profil (PROF.TXT)
+#                      et les journaux ; rien de tout cela n'est dans l'executable de la release.
+#                      Faire "make clean" quand on passe d'un mode a l'autre (les .OBJ ne sont pas distincts).
 #   make deploy        copie seulement les assets dans BUILD (sans recompiler)
 #   make clean         efface les .OBJ et l'executable
 #

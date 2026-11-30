@@ -184,7 +184,7 @@ FONT.PNG - 128x32 = 16 colonnes x 4 lignes de cellules 8x8
     ligne 1 : P..Z  (colonnes 0..10), '!' (11), copyright (12),
               "PTS" en petits caracteres sur 3 cellules (13..15)
     ligne 2 : 0..9  (colonnes 0..9), '/' (10), '-' (11), guillemet '"' (12),
-              colonnes 13..15 vides
+              '.' (13, pour le numero de version), colonnes 14..15 vides
     ligne 3 : logo "namco" sur 7 cellules (colonnes 0..6), reste vide
   L'ordre n'est PAS l'ordre ASCII : le code utilise une table de
   correspondance caractere -> (ligne, colonne).  Une cellule vide sert

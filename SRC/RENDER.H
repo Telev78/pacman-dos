@@ -32,7 +32,11 @@ struct Assets {
 
 extern Assets assets;
 extern char render_error[40];
+#ifdef DEBUG
 extern bool8 render_debug;             /* YES : graphismes de debug (DBGFX), aucun asset */
+#else
+#define render_debug 0                 /* release : pas de graphismes de debug (le code correspondant disparait) */
+#endif
 
 int  render_load_assets(void);         /* 0 = ok ; sinon render_error contient le fichier */
 void render_free_assets(void);
@@ -45,9 +49,11 @@ void render_begin(u16 page);                              /* restaure le fond de
 void render_panel(u16 page);                              /* panneau lateral statique */
 void render_panel_clip(u16 page, int x, int y, int w, int h);   /* restaure une zone du panneau */
 void render_text(u16 page, int x, int y, const char* s, u8 color);
+#ifdef DEBUG
 /* idem, mais le texte (<= 16 caracteres) est pre-compose une fois et reutilise tant qu'il ne change pas :
    a utiliser pour un texte redessine a chaque image (debug, compteurs) */
 void render_text_cached(u16 page, int x, int y, const char* s, u8 color);
+#endif
 
 /* coordonnees ecran du centre */
 void render_draw_sprite(u16 page, const Sprite* s, int cx, int cy);
@@ -58,7 +64,9 @@ bool8 render_pac_death_sprite(u8 step, Sprite* out);
 void render_draw_ghost(u16 page, u8 ghost, u8 kind, u8 dir, u8 frame, int cx, int cy);
 /* score d'un fantome mange (index 0..3 = 200, 400, 800, 1600), centre en (cx, cy) */
 void render_draw_ghost_points(u16 page, u8 index, int cx, int cy);
+#ifdef DEBUG
 void render_marker(u16 page, int tx, int ty, u8 color);   /* debug : petit carre sur une tuile (clampe au labyrinthe) */
+#endif
 void render_lives(u16 page, int lives);                   /* barre du bas : vies restantes */
 void render_level_indicator(u16 page, u8 level);          /* barre du bas, a droite : fruits des 7 derniers niveaux */
 /* fruit bonus (index LevelDef::fruit) et score du fruit mange, centres en (cx, cy) */

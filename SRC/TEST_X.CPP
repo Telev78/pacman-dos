@@ -1,4 +1,7 @@
 /* TEST_X.CPP - ne depend d'AUCUN fichier d'assets. */
+/* Build DEBUG seulement (test video et micro-benchmark (/T /B)) : en release ce fichier est vide, rien n'entre dans l'executable. */
+#ifdef DEBUG
+
 #include <string.h>
 #include <stdio.h>
 #include <dos.h>
@@ -232,3 +235,5 @@ void run_bench(void)
     vga_close();
     timer_close();
 }
+
+#endif /* DEBUG */

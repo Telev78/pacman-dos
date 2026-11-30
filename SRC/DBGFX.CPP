@@ -1,4 +1,7 @@
 /* DBGFX.CPP */
+/* Build DEBUG seulement (graphismes de debug) : en release ce fichier est vide, rien n'entre dans l'executable. */
+#ifdef DEBUG
+
 #include <string.h>
 #include <dos.h>
 #include "texts.h"
@@ -237,3 +240,5 @@ void dbg_text(u16 page, int x, int y, const char* s, u8 fg, u8 bg)
         blit_sprite(page, BYTES_PER_LINE, x, y, &spr, &clip, (bg == 0xFF) ? NO : YES);
     }
 }
+
+#endif /* DEBUG */

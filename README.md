@@ -41,7 +41,7 @@ TITLE.DAT  INTER.DAT   LOGO.DAT                                      (optionnels
 *.RAW                                                                (16 sons Sound Blaster, optionnels)
 ```
 
-Si un fichier `.DAT` obligatoire manque, le jeu passe en graphismes de debug. Sans les `.RAW`, il utilise l'AdLib ou le haut-parleur.
+Si un fichier `.DAT` obligatoire manque, le jeu s'arrête avec un message d'erreur (le build debug passe alors en graphismes de debug). Sans les `.RAW`, il utilise l'AdLib ou le haut-parleur.
 
 ### Touches
 
@@ -51,22 +51,34 @@ Si un fichier `.DAT` obligatoire manque, le jeu passe en graphismes de debug. Sa
 | `1` / `2` | Lancer une partie à 1 ou 2 joueurs (depuis le titre, l'attente ou la démo) |
 | `Entrée` / `Espace` | Passer l'écran titre |
 | `P` | Pause |
-| `T` | Afficher les cibles des fantômes (aide au debug) |
 | `Échap` | Retour à l'écran d'attente ; quitte depuis l'écran d'attente |
 
 ### Options de la ligne de commande
 
 ```
-PACMAN [/T] [/D] [/S:sb|adlib|speaker|none] [/B] [/SB[:FICHIER.RAW]]
+PACMAN [/S:sb|adlib|speaker|none] [/?]
 ```
 
 | Option | Rôle |
 |---|---|
 | `/S:sb`, `/S:adlib`, `/S:speaker`, `/S:none` | Forcer un pilote audio (par défaut : détection automatique) |
-| `/D` | Graphismes de debug |
+| `/?` | Afficher l'aide et le numéro de version |
+
+Le numéro de version se change dans `SRC\TEXTS.H` (`GAME_VERSION`) ; il apparaît dans l'aide et sur l'écran d'attente.
+
+#### Options du build debug
+
+Ces options, la touche `T` et les journaux de diagnostic n'existent **que dans le build debug** (`make -DDEBUG`) : ils ne sont pas dans l'exécutable de la release, qui reste plus petit.
+
+| Option ou touche | Rôle |
+|---|---|
+| `/D` | Graphismes de debug (aussi utilisés si des assets manquent) |
 | `/T` | Test du mode vidéo (aucun asset requis) |
 | `/B` | Micro-benchmark (écrit `BENCH.TXT`) |
 | `/SB[:FICHIER.RAW]` | Test de la Sound Blaster (DSP, IRQ, DMA), compte rendu dans `SBTEST.TXT`, puis sortie |
+| `T` (en jeu) | Afficher les cibles des fantômes et le profil de la boucle principale |
+| `I` (titre ou attente) | Enchaîner les 3 intermissions |
+| (automatique) | `GHOSTLOG.TXT` : déplacements anormaux d'un fantôme ; `PROF.TXT` : profil à la sortie |
 
 ## Compiler
 
@@ -118,7 +130,7 @@ Les tâches (`.vscode/tasks.json`) montent le projet et le compilateur dans DOSB
 
 ```
 make                 build RELEASE ; copie aussi les assets dans BUILD\
-make -DDEBUG         build DEBUG (profil, test des intermissions avec la touche I, ...)
+make -DDEBUG         build DEBUG (options /D /T /B /SB, touches T et I, profil, journaux)
 make deploy          copie seulement les assets dans BUILD\
 make clean           efface les .OBJ et l'exécutable
 ```
@@ -179,13 +191,10 @@ Le détail de chaque script est dans `TOOLS\LISEZMOI.TXT`.
 
 Tous les textes du jeu sont dans `SRC\TEXTS.H` : écrans, messages de la console, comptes rendus de test, noms des fichiers de données. Ce sont des macros `#define`, donc ils ne coûtent aucun octet de plus dans l'exécutable. L'interface est en anglais. La police du jeu ne contient que les majuscules, les chiffres et quelques signes : un texte affiché à l'écran doit s'y limiter.
 
-## Tests
-
-Les tests de la logique (fantômes, maison, fruit, vagues, démo) tournent sur PC avec g++ : `sh TESTS/RUN_TESTS.SH`. Voir `TESTS\LISEZMOI.TXT`.
-
-## Livrer sur disquette 360 Ko
-
-Copier `PACMAN.EXE` (~78 Ko), les `.DAT` (~62 Ko, **sans** `MAZE.DAT`) et les 16 `.RAW` (~206 Ko). Les clusters font 1 Ko, donc laisser au moins 1 Ko libre pour que le jeu puisse créer `HISCORE.DAT`.
+## Crédits
+ 
+- **Graphismes** : les sprites sont une libre adaptation de ceux publiés par [SuperJustinBros](https://www.spriters-resource.com/profile/superjustinbros/) sur [The Spriters Resource](https://www.spriters-resource.com/).
+- **Sons** : les fichiers sons sont ceux publiés par [InTheGrave](https://sounds.spriters-resource.com/profile/inthegrave/) sur [The Sounds Resource](https://sounds.spriters-resource.com/).
 
 ## Mentions légales
 

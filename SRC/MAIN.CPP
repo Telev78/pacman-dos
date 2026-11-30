@@ -1,9 +1,12 @@
 /* MAIN.CPP - boucle principale
  *
- * Usage : PACMAN [/T] [/D] [/S:sb|adlib|speaker|none]
+ * Usage : PACMAN [/S:sb|adlib|speaker|none] [/?]
+ *   /S: choix du pilote audio (par defaut auto)
+ *   /?  aide et numero de version
+ * Build DEBUG seulement (rien de tout cela n'existe dans l'executable de la release) :
  *   /T  test du mode video (Mode X), aucun asset requis
  *   /D  graphismes de debug (aussi utilises automatiquement si les assets manquent)
- *   /S: choix du pilote audio (par defaut auto)
+ *   /B  micro-benchmark (BENCH.TXT)
  *   /SB[:FICHIER.RAW]  test de la Sound Blaster (DSP, IRQ, DMA) puis sortie
  */
 #include <stdio.h>
@@ -15,15 +18,21 @@
 #include "timer.h"
 #include "input.h"
 #include "sound.h"
+#ifdef DEBUG
 #include "sb_test.h"
+#endif
 #include "paths.h"
 #include "render.h"
+#ifdef DEBUG
 #include "dbgfx.h"
+#endif
 #include "dirty.h"
 #include "scenes.h"
 #include "game.h"
 #include "maze.h"
+#ifdef DEBUG
 #include "test_x.h"
+#endif
 
 static bool8 started = NO;
 
@@ -93,26 +102,38 @@ int main(int argc, char** argv)
 {
     int i, next, err;
     const char* snd = "auto";
-    bool8 test = NO, use_dbg = NO;
     u16 back;
     const Scene* sc;
     int cur;
+#ifdef DEBUG
+    bool8 test = NO, use_dbg = NO;
     long vs, fps;
+#endif
 
     paths_init(argv[0]);                         /* tous les fichiers sont cherches a cote de l'executable */
     for (i = 1; i < argc; i++) {
         if (argv[i][0] == '/' || argv[i][0] == '-') {
+            if (argv[i][1] == '?') {                 /* aide et version */
+                printf(TXT_HELP);
+#ifdef DEBUG
+                printf(TXT_HELP_DEBUG);
+#endif
+                return 0;
+            }
+#ifdef DEBUG                                         /* options de test : build DEBUG seulement */
             if ((argv[i][1] == 'S' || argv[i][1] == 's') && (argv[i][2] == 'B' || argv[i][2] == 'b')) {
                 run_sb_test(argv[i][3] == ':' ? argv[i] + 4 : (const char*)0);
                 return 0;
             }
             if (argv[i][1] == 'B' || argv[i][1] == 'b') { run_bench(); printf(TXT_BENCH_DONE); return 0; }
             if (argv[i][1] == 'T' || argv[i][1] == 't') test = YES;
-            else if (argv[i][1] == 'D' || argv[i][1] == 'd') use_dbg = YES;
-            else if ((argv[i][1] == 'S' || argv[i][1] == 's') && argv[i][2] == ':') snd = argv[i] + 3;
+            if (argv[i][1] == 'D' || argv[i][1] == 'd') use_dbg = YES;
+#endif
+            if ((argv[i][1] == 'S' || argv[i][1] == 's') && argv[i][2] == ':') snd = argv[i] + 3;
         }
     }
 
+#ifdef DEBUG
     if (test) {
         run_vga_test(&vs, &fps);
         printf(TXT_VSYNC_REPORT, vs / 100, vs % 100, vs);
@@ -126,10 +147,16 @@ int main(int argc, char** argv)
 
     if (!use_dbg && render_load_assets() != 0) {
         printf(TXT_ASSET_ERROR, render_error);
-        use_dbg = YES;
+        use_dbg = YES;                           /* build DEBUG : on continue avec les graphismes de debug */
     }
     render_debug = use_dbg;
     if (use_dbg) dbg_init();
+#else
+    if (render_load_assets() != 0) {             /* release : un asset obligatoire manquant arrete le jeu */
+        printf(TXT_ASSET_ERROR, render_error);
+        return 1;
+    }
+#endif
 
     err = maze_load();
     if (err != 0) {

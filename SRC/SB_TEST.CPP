@@ -6,6 +6,9 @@
  * Le compte rendu est affiche et ecrit dans SBTEST.TXT. Ce test sert a valider le materiel (ports, IRQ, DMA)
  * avant d'ecrire le vrai pilote : il n'utilise ni le timer du jeu ni le mode graphique.
  */
+/* Build DEBUG seulement (test Sound Blaster (/SB)) : en release ce fichier est vide, rien n'entre dans l'executable. */
+#ifdef DEBUG
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -213,3 +216,5 @@ void run_sb_test(const char* file)
 done:
     if (rep) { fclose(rep); rep = 0; printf(TXT_SB_REPORT_WRITTEN "\n"); }
 }
+
+#endif /* DEBUG */
