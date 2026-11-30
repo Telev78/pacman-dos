@@ -198,7 +198,7 @@ bool8 attract_update(void)
     if (frame == LOGO_FRAME)
     {
         render_bg_text(PX(2), PY(31), TXT_GAME_TITLE, COL_PINK);
-        render_bg_text(PX(11), PY(32), TXT_VERSION, COL_PINK); /* numero de version sous le titre (centre) */
+        render_bg_text(PX(12), PY(32), TXT_VERSION, COL_PINK); /* numero de version sous le titre (centre) */
     }
 
     if (frame == CHASE_FRAME)

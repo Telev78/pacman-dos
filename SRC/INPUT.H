@@ -26,6 +26,7 @@ bool8 key_down(u8 scancode);         /* touche principale ou pave numerique */
 bool8 key_down_ext(u8 scancode);     /* touche etendue (E0) */
 bool8 key_any(void);                 /* une touche quelconque est enfoncee */
 bool8 key_pressed_edge(u8 scancode); /* front montant depuis le dernier appel */
+void  input_flush(void);             /* oublie les pressions memorisees (pas l'etat des touches maintenues) */
 u8    input_dir(void);               /* DIR_* : derniere direction pressee encore tenue */
 
 #endif

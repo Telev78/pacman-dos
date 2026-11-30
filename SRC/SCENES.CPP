@@ -77,6 +77,7 @@ static bool8 splash_drawn[2];
 static void splash_enter(void)
 {
     sound_stop_all();
+    input_flush();                                              /* ignore les touches pressees pendant la partie precedente */
     demo_mode = NO;
     splash_timer = ticks_from_tenths(40);                       /* 4 s, ou une touche */
     splash_drawn[0] = splash_drawn[1] = NO;
@@ -112,6 +113,7 @@ static void title_enter(void)
 {
     u16 pg;
     sound_stop_all();
+    input_flush();
     demo_mode = NO;
     virt60_on();
     game_new(1);
@@ -645,10 +647,12 @@ static void play_draw(u16 page)
 static void play_leave(void) { sound_stop_all(); render_maze_flash(NO); }
 
 /* scene de jeu reelle / scene de demo : meme code, demo_mode choisit le comportement */
-static void game_enter(void) { demo_mode = NO; play_enter(); }
+/* Une seule partie par pression : les autres touches deja pressees (1 puis 2, par exemple) sont oubliees. */
+static void game_enter(void) { input_flush(); demo_mode = NO; play_enter(); }
 /* Entree dans la demo : partie automatique d'un joueur, rejouee a partir des touches enregistrees. */
 static void demo_enter(void)
 {
+    input_flush();
     demo_mode = YES;
     virt60_on();
     game_new(1);

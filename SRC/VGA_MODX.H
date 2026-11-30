@@ -3,6 +3,7 @@
 #define VGA_MODX_H
 #include "pmtypes.h"
 
+bool8 vga_detect(void);                      /* YES si une vraie carte VGA est presente (pas EGA, CGA, MDA ni MCGA) */
 void vga_init(void);                         /* passe en 360x270, efface la VRAM */
 void vga_close(void);                        /* retour en mode texte 80x25 */
 void vga_set_palette(const u8 far* pal768);  /* 256 x RGB, valeurs VGA 0..63 */

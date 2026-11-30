@@ -133,6 +133,11 @@ int main(int argc, char** argv)
         }
     }
 
+    if (!vga_detect()) {                         /* EGA, CGA, MDA, MCGA : le mode X n'existe pas, on refuse de demarrer */
+        printf(TXT_VGA_REQUIRED);
+        return 1;
+    }
+
 #ifdef DEBUG
     if (test) {
         run_vga_test(&vs, &fps);

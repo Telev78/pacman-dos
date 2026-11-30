@@ -1,9 +1,10 @@
 PAC-MAN DOS - OUTILS (dossier TOOLS)
 ====================================
 
-Scripts Python 3 utilises pour fabriquer les donnees du jeu.  Aucun n'est necessaire pour
-COMPILER le projet tel quel : les fichiers qu'ils produisent (SRC\*.H et ASSETS\*) sont deja
-dans le projet.  On ne les relance que si l'on modifie une source (PNG, WAV, labyrinthe...).
+Scripts Python 3 utilises pour fabriquer les donnees du jeu et les images disquette.  Aucun
+n'est necessaire pour COMPILER le projet tel quel : les fichiers qu'ils produisent (SRC\*.H et
+ASSETS\*) sont deja dans le projet.  On ne relance les scripts de donnees que si l'on modifie une
+source (PNG, WAV, labyrinthe...) ; MKIMA.PY et TATOU.PY servent a la livraison.
 
 Lancer les scripts depuis la RACINE du projet (la ou se trouve MAKEFILE), sauf mention contraire.
 Dependances : Python 3.6+ ; numpy seulement pour WAV2SEQ.PY et WAV2PCM.PY (pip install numpy).
@@ -57,6 +58,41 @@ GENDEMO.PY          demo.txt -> SRC\DEMODATA.H  (touches de la demonstration)
   Usage   : python TOOLS\GENDEMO.PY demo.txt > SRC\DEMODATA.H
   Seulement si l'on veut une autre demonstration.
 
+MKIMA.PY            dossier BUILD -> images disquette .IMA  (360 Ko et 720 Ko)
+-------------------------------------------------------------------------------------------
+  Entree  : le dossier BUILD (PACMAN.EXE, les .DAT et les .RAW, produits par make)
+  Sortie  : DEPLOY\PACMAN-360.IMA  (disquette 5"1/4, 40 pistes, 360 Ko)
+            DEPLOY\PACMAN-720.IMA  (disquette 3"1/2, 80 pistes, 720 Ko)
+            (le dossier DEPLOY est cree si besoin ; ne pas le versionner)
+  Usage   : python TOOLS\MKIMA.PY [DOSSIER_BUILD] [SORTIE.IMA] [--format 360|720|all] [--label NOM]
+      sans argument : lit BUILD et cree les deux images
+      --format 360  (ou 720) : une seule image ; SORTIE.IMA n'est permis qu'avec un format unique
+  Ecrit lui-meme le systeme de fichiers FAT12 (Python seul, aucune dependance).  Les deux formats
+  ont les memes contraintes : secteurs de 512 octets, 9 secteurs par piste, 2 faces, clusters de
+  1 Ko.  Secteur de boot DOS 3.3 : la disquette n'est PAS amorcable (un message s'affiche) ; on
+  demarre le PC sur un autre disque puis on lance A:\PACMAN.  PACMAN.EXE est copie en premier ;
+  MAZE.DAT (integre a l'EXE), HISCORE.DAT (cree par le jeu) et les .TXT de diagnostic sont exclus.
+  Tous les fichiers portent la meme date : le jour de la creation, a 00:00:00.  Erreur si le
+  contenu ne tient pas sur la disquette.  A faire apres un make en RELEASE (make clean puis make).
+  Ecriture sur une vraie disquette : par exemple avec un Greaseweazle (gw write / DiskImageTools).
+
+TATOU.PY            piste cachee hors format  (easter egg, flux KryoFlux pour Greaseweazle)
+-------------------------------------------------------------------------------------------
+  Entree  : un message de 128 caracteres au plus
+  Sortie  : DEPLOY\track40.0.raw  (flux d'un tour, meme format que "gw read")
+  Usage   : python TOOLS\TATOU.PY "MESSAGE" [--cyl 40] [--head 0] [--sector 1] [--out DEPLOY]
+            python TOOLS\TATOU.PY --check FICHIER.raw      decode une piste (generee ou relue)
+      --cyl 40 pour une disquette 360 Ko, --cyl 80 pour une 720 Ko (pistes que DOS ne lit pas)
+  Reproduit le tatouage de certains duplicateurs (modele : une disquette originale de Tetris) :
+  un seul secteur FM de 128 octets contient le message, avec un CRC de donnees faux (secteur
+  "mauvais") ; le reste de la piste est un flux regulier de 8 us, donc non formate.  N'a aucun
+  effet sur le jeu ni sur la lecture normale de la disquette.
+  Ecriture : gw write --tracks="c=40:h=0" DEPLOY\track40.0.raw   (a faire APRES l'ecriture de
+  l'image .IMA : la piste 40 est hors de l'image, mais un pre-effacement ou un formatage de la
+  disquette pourrait l'effacer)
+  Controle : gw read --tracks="c=40:h=0" back.raw  puis  python TOOLS\TATOU.PY --check back.0.raw
+  Le message est aussi lisible dans HxC Floppy Emulator (secteur FM marque mauvais).
+
 MCODE\              code machine 8086 des deux boucles critiques de SRC\BLIT.CPP
 -------------------------------------------------------------------------------------------
   PLANE.ASM   sprite transparent, un plan VGA (5 instructions par pixel)
@@ -72,3 +108,8 @@ Chaine complete apres modification d'un asset
 ---------------------------------------------
   graphismes : PNG -> png2dat.py -> .DAT ; si c'est MAZE.PNG/MAZE.TXT/palette : EMBED.PY ; recompiler
   sons       : WAV -> WAV2PCM.PY -> .RAW  et  WAV -> WAV2SEQ.PY -> SPKDATA.H/ADLDATA.H ; recompiler
+
+Chaine de livraison (release)
+-----------------------------
+  make clean, make  ->  BUILD\  ->  MKIMA.PY  ->  DEPLOY\PACMAN-360.IMA / PACMAN-720.IMA
+  (facultatif) TATOU.PY  ->  DEPLOY\track40.0.raw  ->  gw write apres l'ecriture de l'image

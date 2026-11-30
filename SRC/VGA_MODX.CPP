@@ -34,6 +34,19 @@ static const u8 crtc_table[][2] = {
     {0x17, 0xE3}  /* mode control : mode octet                  */
 };
 
+/* Detecte une carte VGA par la fonction 1Ah du BIOS video (combinaison d'affichage). Une EGA, une CGA ou une MDA
+   ne connaissent pas cette fonction (AL ne revient pas a 1Ah) ; une MCGA repond mais n'a pas le mode X
+   (code d'ecran 0Bh/0Ch). On n'accepte que les codes 07h (VGA monochrome analogique) et 08h (VGA couleur). */
+bool8 vga_detect(void)
+{
+    union REGS r;
+    r.x.ax = 0x1A00;
+    r.x.bx = 0;
+    int86(0x10, &r, &r);
+    if (r.h.al != 0x1A) return NO;
+    return (bool8)(r.h.bl == 0x07 || r.h.bl == 0x08);
+}
+
 /* Passe en mode X 360x270 (mode 13h reprogramme : plans, horloge 28 MHz, CRTC) et vide la memoire video. */
 void vga_init(void)
 {

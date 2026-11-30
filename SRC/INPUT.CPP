@@ -90,6 +90,16 @@ bool8 key_pressed_edge(u8 scancode)
     return e;
 }
 
+/* Oublie toutes les pressions memorisees : seules les pressions qui suivent comptent. Les touches encore
+   maintenues restent maintenues (pas de nouvelle pression tant qu'elles ne sont pas relachees). */
+void input_flush(void)
+{
+    int i;
+    disable();
+    for (i = 0; i < 256; i++) edges[i] = 0;
+    enable();
+}
+
 /* YES si la fleche de la direction `d` est maintenue (pave des fleches ou pave numerique). */
 static bool8 dir_held(u8 d)
 {

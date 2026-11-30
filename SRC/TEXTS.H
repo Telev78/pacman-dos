@@ -13,7 +13,7 @@
 
 /* ------------------------------------------------------------------ textes affiches a l'ecran */
 
-#define GAME_VERSION "1.1"           /* a changer ici a chaque release (aide /? et ecran d'attente) */
+#define GAME_VERSION "1.2"           /* a changer ici a chaque release (aide /? et ecran d'attente) */
 #define TXT_VERSION "V" GAME_VERSION /* ecran d'attente : le point est dans la police (cellule 45) */
 #define TXT_GAME_TITLE "PAC-MAN DOS \x04 2026 TELEV"
 #define TXT_GAME_TITLE_SHORT "PAC-MAN DOS"
@@ -58,6 +58,7 @@
                        "  /B            micro-benchmark (writes BENCH.TXT)\n"     \
                        "  /SB[:FILE]    Sound Blaster test (writes SBTEST.TXT)\n" \
                        "  T key in game: ghost targets and profiling; I key: intermissions\n"
+#define TXT_VGA_REQUIRED "A VGA graphics card is required.\n"
 #define TXT_MAZE_ERROR "Invalid built-in maze (error %d)\n"
 #define TXT_ERR_MAZE_MEMORY "memory (maze graphics)"
 #define TXT_ERR_MAZE_SIZE "MAZE.DAT (size)"
