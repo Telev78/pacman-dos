@@ -166,8 +166,8 @@ Compiler options:
 SRC\            C++ sources (game logic in classes, rendering, sound, drivers); TEXTS.H gathers all texts
 ASSETS\GRAPHICS PNG sheets (sources), generated .DAT files, palette, maze (MAZE.TXT); see README.TXT
 ASSETS\SOUNDS   .WAV sounds (sources), .RAW files generated for the Sound Blaster
-TOOLS\          conversion and generation scripts; see LISEZMOI.TXT
-TESTS\          game logic tests, run on a host PC; see LISEZMOI.TXT
+TOOLS\          conversion and generation scripts; see README.TXT
+TESTS\          game logic tests, run on a host PC; see README.TXT
 BUILD\          executable and copied assets
 OBJ\            object files
 PROJECT\        Borland C++ 3.1 IDE projects (DEBUG and RELEASE)
@@ -185,7 +185,7 @@ The logical maze, the palette and the maze drawing are **embedded in the executa
 | the WAVs (PC speaker and AdLib) | `WAV2SEQ.PY` | rebuild |
 | a text (screen, console, reports) | `SRC\TEXTS.H` | rebuild |
 
-Each script is described in detail in `TOOLS\LISEZMOI.TXT`.
+Each script is described in detail in `TOOLS\README.TXT`.
 
 ## Texts
 
