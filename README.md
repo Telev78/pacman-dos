@@ -93,17 +93,26 @@ Ces options, la touche `T` et les journaux de diagnostic n'existent **que dans l
   ├── LIB/
   └── BGI/
   ```
+* **LZEXE** (facultatif), dans un dossier `LZEXE` placé à côté de `BORLANDC` : s'il est présent, le build RELEASE s'en sert pour compresser l'exécutable. Il n'est pas utilisé par le build DEBUG.
 
-Ce dossier peut être placé **n'importe où** sur votre machine, de préférence seul dans un dossier dédié. Le réglage utilisateur `borland.path` désigne le dossier **qui contient** `BORLANDC`, et non `BORLANDC` lui-même (voir ci-dessous).
+Ces dossiers sont réunis dans un même dossier, placé **n'importe où** sur votre machine et de préférence dédié à ces outils :
+
+```text
+Outils/
+├── BORLANDC/
+└── LZEXE/        (facultatif)
+```
+
+Le réglage utilisateur `borland.path` désigne ce dossier, **qui contient** `BORLANDC` et `LZEXE`, et non `BORLANDC` lui-même (voir ci-dessous).
 
 Pour la compilation, deux lecteurs sont montés dans DOSBox :
 
 | Lecteur | Contenu |
 |---|---|
-| `C:` | le dossier qui contient `BORLANDC` |
+| `C:` | le dossier qui contient `BORLANDC` et `LZEXE` |
 | `D:` | le dossier racine du projet |
 
-Les tâches VS Code font ce montage automatiquement, et le compilateur se trouve ainsi dans `C:\BORLANDC`, son emplacement habituel sur un PC sous DOS, attendu par le makefile (`BC_PATH = C:\BORLANDC`).
+Les tâches VS Code font ce montage automatiquement, et le compilateur se trouve ainsi dans `C:\BORLANDC`, son emplacement habituel sur un PC sous DOS, attendu par le makefile (`BC_PATH = C:\BORLANDC`). LZEXE, s'il est installé, se trouve dans `C:\LZEXE`.
 
 ### Configuration
 
@@ -126,10 +135,10 @@ Linux (chemin absolu, sans `~`) :
 
 ### Avec VSCode
 
-Les tâches (`.vscode/tasks.json`) montent le projet et le compilateur dans DOSBox, puis lancent `make`.
+Les tâches (`.vscode/tasks.json`) montent le projet et les outils dans DOSBox, ajoutent `C:\BORLANDC\BIN` au `PATH` (ainsi que `C:\LZEXE`, sauf pour le build DEBUG, qui n'en a pas besoin), puis lancent `make`.
 
 ```
-make                 build RELEASE ; copie aussi les assets dans BUILD\
+make                 build RELEASE, compressé si LZEXE est présent ; copie aussi les assets dans BUILD\
 make -DDEBUG         build DEBUG (options /D /T /B /SB, touches T et I, profil, journaux)
 make deploy          copie seulement les assets dans BUILD\
 make clean           efface les .OBJ et l'exécutable
@@ -137,17 +146,20 @@ make clean           efface les .OBJ et l'exécutable
 
 Les dossiers `OBJ` et `BUILD` doivent exister (la tâche « Préparer l'environnement de build » les crée). L'exécutable est produit dans `BUILD\PACMAN.EXE`.
 
+En RELEASE, le makefile compresse l'exécutable avec **LZEXE** juste après l'édition de liens, à condition de trouver `C:\LZEXE\LZEXE.EXE` (variable `LZEXE` du `MAKEFILE`, à adapter s'il est ailleurs). Sinon, il affiche un message et l'exécutable n'est pas compressé : le jeu fonctionne de la même façon, le fichier est seulement plus gros.
+
 ### Avec l'IDE Borland C++ 3.1
 
 Deux projets sont disponibles :
 
 | Dossier | Variante |
 |---|---|
-| `PROJECT\RELEASE` | version optimisée, identique à celle produite par `make` |
+| `PROJECT\RELEASE` | version optimisée, identique à celle produite par `make` avant l'éventuelle compression par LZEXE |
 | `PROJECT\DEBUG` | version avec informations de débogage, comme `make -DDEBUG` |
 
-La tâche VSCode « Ouvre DOS » ouvre DOSBox avec le compilateur dans le `PATH`. Lancer ensuite `bc`, puis ouvrir le fichier `.PRJ` voulu (**Project > Open project**).
+La tâche VSCode « Ouvre DOS » ouvre DOSBox avec le compilateur et LZEXE dans le `PATH`. Lancer ensuite `bc`, puis ouvrir le fichier `.PRJ` voulu (**Project > Open project**).
 
+- L'IDE ne compresse pas l'exécutable : lancer LZEXE à la main si besoin, ou utiliser `make`.
 - Après un changement de variante, faire **Compile > Build all**.
 - Les assets doivent être à côté de l'exécutable (`make deploy`).
 - Pour déboguer dans l'IDE, régler **Options > Debugger > Program Heap Size** à 256 Ko : avec 64 Ko, le chargement des graphismes échoue.
@@ -198,4 +210,4 @@ Tous les textes du jeu sont dans `SRC\TEXTS.H` : écrans, messages de la console
 
 ## Mentions légales
 
-PAC-MAN est une marque et une œuvre de Bandai Namco Entertainment. Ce projet est un clone non commercial, sans lien avec Bandai Namco. Le code est publié sous la licence du fichier `LICENSE` ; elle ne couvre pas les marques ni les droits que des tiers pourraient détenir sur les graphismes et les sons. En cas de diffusion, remplacer ces éléments par des créations originales.
+PAC-MAN est une marque et une œuvre de Bandai Namco Entertainment. Ce projet est un clone non commercial, sans lien avec Bandai Namco. Le code est publié sous la licence du fichier `LICENSE` ; elle ne couvre pas les marques ni les droits que des tiers pourraient détenir sur les graphismes et les sons.

@@ -61,9 +61,10 @@ GENDEMO.PY          demo.txt -> SRC\DEMODATA.H  (touches de la demonstration)
 MKIMA.PY            dossier BUILD -> images disquette .IMA  (360 Ko et 720 Ko)
 -------------------------------------------------------------------------------------------
   Entree  : le dossier BUILD (PACMAN.EXE, les .DAT et les .RAW, produits par make)
+            et DEPLOY\README.TXT (notice du jeu, copiee en dernier ; simple avertissement si absente)
   Sortie  : DEPLOY\PACMAN-360.IMA  (disquette 5"1/4, 40 pistes, 360 Ko)
             DEPLOY\PACMAN-720.IMA  (disquette 3"1/2, 80 pistes, 720 Ko)
-            (le dossier DEPLOY est cree si besoin ; ne pas le versionner)
+            (DEPLOY est cree si besoin ; git ignore son contenu, sauf README.TXT)
   Usage   : python TOOLS\MKIMA.PY [DOSSIER_BUILD] [SORTIE.IMA] [--format 360|720|all] [--label NOM]
       sans argument : lit BUILD et cree les deux images
       --format 360  (ou 720) : une seule image ; SORTIE.IMA n'est permis qu'avec un format unique
@@ -71,7 +72,7 @@ MKIMA.PY            dossier BUILD -> images disquette .IMA  (360 Ko et 720 Ko)
   ont les memes contraintes : secteurs de 512 octets, 9 secteurs par piste, 2 faces, clusters de
   1 Ko.  Secteur de boot DOS 3.3 : la disquette n'est PAS amorcable (un message s'affiche) ; on
   demarre le PC sur un autre disque puis on lance A:\PACMAN.  PACMAN.EXE est copie en premier ;
-  MAZE.DAT (integre a l'EXE), HISCORE.DAT (cree par le jeu) et les .TXT de diagnostic sont exclus.
+  MAZE.DAT (integre a l'EXE), HISCORE.DAT (cree par le jeu) et les .TXT de diagnostic de BUILD sont exclus.
   Tous les fichiers portent la meme date : le jour de la creation, a 00:00:00.  Erreur si le
   contenu ne tient pas sur la disquette.  A faire apres un make en RELEASE (make clean puis make).
   Ecriture sur une vraie disquette : par exemple avec un Greaseweazle (gw write / DiskImageTools).
@@ -113,3 +114,4 @@ Chaine de livraison (release)
 -----------------------------
   make clean, make  ->  BUILD\  ->  MKIMA.PY  ->  DEPLOY\PACMAN-360.IMA / PACMAN-720.IMA
   (facultatif) TATOU.PY  ->  DEPLOY\track40.0.raw  ->  gw write apres l'ecriture de l'image
+ 

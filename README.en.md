@@ -93,17 +93,26 @@ These options, the `T` key and the diagnostic logs exist **only in the debug bui
   ├── LIB/
   └── BGI/
   ```
+* **LZEXE** (optional), in an `LZEXE` folder placed next to `BORLANDC`: when present, the RELEASE build uses it to compress the executable. The DEBUG build does not use it.
 
-This folder can be placed **anywhere** on your machine, preferably on its own in a dedicated folder. The `borland.path` user setting points to the folder **that contains** `BORLANDC`, not to `BORLANDC` itself (see below).
+These folders go into the same parent folder, which can be **anywhere** on your machine, preferably dedicated to these tools:
+
+```text
+Tools/
+├── BORLANDC/
+└── LZEXE/        (optional)
+```
+
+The `borland.path` user setting points to this parent folder, **which contains** `BORLANDC` and `LZEXE`, not to `BORLANDC` itself (see below).
 
 For building, two drives are mounted in DOSBox:
 
 | Drive | Content |
 |---|---|
-| `C:` | the folder that contains `BORLANDC` |
+| `C:` | the folder that contains `BORLANDC` and `LZEXE` |
 | `D:` | the project root folder |
 
-The VS Code tasks mount them automatically, so the compiler is found in `C:\BORLANDC`, its usual location on a DOS PC, which the makefile expects (`BC_PATH = C:\BORLANDC`).
+The VS Code tasks mount them automatically, so the compiler is found in `C:\BORLANDC`, its usual location on a DOS PC, which the makefile expects (`BC_PATH = C:\BORLANDC`). LZEXE, if installed, is found in `C:\LZEXE`.
 
 ### Configuration
 
@@ -126,10 +135,10 @@ Linux (absolute path, no `~`):
 
 ### With VSCode
 
-The tasks (`.vscode/tasks.json`) mount the project and the compiler in DOSBox, then run `make`.
+The tasks (`.vscode/tasks.json`) mount the project and the tools in DOSBox, add `C:\BORLANDC\BIN` to the `PATH` (and `C:\LZEXE`, except for the DEBUG build, which does not need it), then run `make`.
 
 ```
-make                 RELEASE build; also copies the assets to BUILD\
+make                 RELEASE build, compressed if LZEXE is present; also copies the assets to BUILD\
 make -DDEBUG         DEBUG build (/D /T /B /SB options, T and I keys, profiling, logs)
 make deploy          only copies the assets to BUILD\
 make clean           deletes the .OBJ files and the executable
@@ -137,17 +146,20 @@ make clean           deletes the .OBJ files and the executable
 
 The `OBJ` and `BUILD` folders must exist (the "Préparer l'environnement de build" task creates them). The executable is produced in `BUILD\PACMAN.EXE`.
 
+In RELEASE mode, the makefile compresses the executable with **LZEXE** right after linking, provided it finds `C:\LZEXE\LZEXE.EXE` (`LZEXE` variable in the `MAKEFILE`, to be changed if it is elsewhere). Otherwise it displays a message and the executable is not compressed: the game works the same way, the file is just larger.
+
 ### With the Borland C++ 3.1 IDE
 
 Two projects are available:
 
 | Folder | Variant |
 |---|---|
-| `PROJECT\RELEASE` | optimised build, identical to the one produced by `make` |
+| `PROJECT\RELEASE` | optimised build, identical to the one produced by `make` before any LZEXE compression |
 | `PROJECT\DEBUG` | build with debug information, like `make -DDEBUG` |
 
-The "Ouvre DOS" VSCode task opens DOSBox with the compiler in the `PATH`. Then run `bc` and open the `.PRJ` file you need (**Project > Open project**).
+The "Ouvre DOS" VSCode task opens DOSBox with the compiler and LZEXE in the `PATH`. Then run `bc` and open the `.PRJ` file you need (**Project > Open project**).
 
+- The IDE does not compress the executable: run LZEXE by hand if needed, or use `make`.
 - After switching variants, run **Compile > Build all**.
 - The assets must be next to the executable (`make deploy`).
 - To debug inside the IDE, set **Options > Debugger > Program Heap Size** to 256 KB: with 64 KB, loading the graphics fails.
@@ -198,4 +210,4 @@ All the game's texts are in `SRC\TEXTS.H`: screens, console messages, test repor
 
 ## Legal
 
-PAC-MAN is a trademark and a work of Bandai Namco Entertainment. This project is a non-commercial clone, unaffiliated with Bandai Namco. The code is published under the licence in the `LICENSE` file; it does not cover trademarks or any rights third parties may hold on the graphics and sounds. If you distribute it, replace those elements with original creations.
+PAC-MAN is a trademark and a work of Bandai Namco Entertainment. This project is a non-commercial clone, unaffiliated with Bandai Namco. The code is published under the licence in the `LICENSE` file; it does not cover trademarks or any rights third parties may hold on the graphics and sounds.

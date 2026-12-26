@@ -194,8 +194,6 @@ FONT.PNG - 128x32 = 16 colonnes x 4 lignes de cellules 8x8
   (fond index 0 + une seule couleur).
   Le panneau lateral (scores, 1UP / 2UP clignotant, HIGH SCORE...) n'a pas
   de PNG : il est construit a l'execution avec cette police.
-  Le logo "namco" et le copyright sont des marques de Bandai Namco : sans
-  souci pour un usage prive, a retirer ou remplacer en cas de diffusion.
 
 INTER.PNG - 96x80 (intermissions)
   Lignes 0..1 : 3 blocs 32x32 (x 0, 32, 64) : Pac-Man geant, bouche large

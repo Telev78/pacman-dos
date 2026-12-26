@@ -22,8 +22,9 @@ un message : la disquette n'est PAS amorcable (IO.SYS, MSDOS.SYS et COMMAND.COM 
 avec le jeu sur 360 Ko ; on garde le meme principe sur 720 Ko). On demarre le PC sur une autre disquette
 ou un disque dur, puis A:\\PACMAN.
 
-Fichiers copies : PACMAN.EXE d'abord, puis les .DAT et .RAW du dossier.  Exclus : MAZE.DAT (integre
-a l'exe), HISCORE.DAT (cree par le jeu), fichiers de diagnostic (.TXT).  Tous les fichiers (et le label)
+Fichiers copies : PACMAN.EXE d'abord, puis les .DAT et .RAW du dossier, enfin DEPLOY/README.TXT (la
+notice du jeu, avec des fins de ligne DOS ; simple avertissement si elle manque).  Exclus : MAZE.DAT (integre
+a l'exe), HISCORE.DAT (cree par le jeu), fichiers de diagnostic (.TXT) du dossier BUILD.  Tous les fichiers (et le label)
 portent la meme date : le jour de la creation, a 00:00:00.  Python 3 seul, aucune dependance.
 """
 import os
@@ -47,6 +48,8 @@ SPT = 9                       # secteurs par piste
 HEADS = 2
 EXCLUDED = {"MAZE.DAT", "HISCORE.DAT"}
 KEEP_EXT = {".EXE", ".DAT", ".RAW"}
+# notice du jeu, cherchee dans le projet (dossier parent de TOOLS) quel que soit le dossier courant
+README = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "DEPLOY", "README.TXT")
 
 MESSAGE = (b"\r\nNot a bootable disk (PAC-MAN DOS)."
            b"\r\nStart DOS from another disk, then run A:\\PACMAN"
@@ -123,12 +126,27 @@ def list_files(folder):
     return exe + [n for n in names if n.upper() != "PACMAN.EXE"]
 
 
-def build(folder, out, fmt, label):
+def load_files(folder):
+    """Liste (nom, contenu) des fichiers de la disquette : le jeu, puis la notice README.TXT."""
+    files = []
+    for fn in list_files(folder):
+        with open(os.path.join(folder, fn), "rb") as f:
+            files.append((fn, f.read()))
+    if os.path.isfile(README):
+        with open(README, "rb") as f:
+            text = f.read()
+        # fins de ligne DOS, meme si git a converti le fichier (clone sous Linux)
+        files.append(("README.TXT", text.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")))
+    else:
+        print("ATTENTION : %s introuvable, disquette creee sans notice" % README)
+    return files
+
+
+def build(files, out, fmt, label):
     """Ecrit l'image du format fmt ("360" ou "720") dans out."""
     total, spf, media = FORMATS[fmt]
     data_start = RESERVED + NFATS * spf + ROOT_SECTORS
     clusters = (total - data_start) // SPC
-    files = list_files(folder)
     stamp = dos_datetime()
     fat = bytearray(spf * SECTOR)
     fat[0:3] = bytes([media, 0xFF, 0xFF])
@@ -138,9 +156,7 @@ def build(folder, out, fmt, label):
     if label:
         d, t = stamp
         root += struct.pack("<11sB10xHHHI", name83(label)[:11], 0x08, t, d, 0, 0)
-    for fn in files:
-        path = os.path.join(folder, fn)
-        content = open(path, "rb").read()
+    for fn, content in files:
         nclu = max(1, -(-len(content) // CLUSTER)) if content else 0
         if nxt - 2 + nclu > clusters:
             raise SystemExit("disquette %s Ko pleine : %s ne tient pas (%d clusters libres)" % (fmt, fn, clusters - (nxt - 2)))
@@ -189,10 +205,11 @@ def main():
     folder = args[0] if args else "BUILD"
     if len(args) > 1 and len(formats) > 1:
         raise SystemExit("un nom de sortie n'est possible qu'avec --format 360 ou --format 720")
+    files = load_files(folder)
     for f in formats:
         out = args[1] if len(args) > 1 else os.path.join("DEPLOY", "PACMAN-%s.IMA" % f)
         os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
-        build(folder, out, f, label)
+        build(files, out, f, label)
 
 
 if __name__ == "__main__":

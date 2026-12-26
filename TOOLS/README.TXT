@@ -62,9 +62,10 @@ GENDEMO.PY          demo.txt -> SRC\DEMODATA.H  (demo key presses)
 MKIMA.PY            BUILD folder -> floppy disk images .IMA  (360 KB and 720 KB)
 -------------------------------------------------------------------------------------------
   Input   : the BUILD folder (PACMAN.EXE, the .DAT and .RAW files, produced by make)
+            and DEPLOY\README.TXT (the game manual, copied last; only a warning if missing)
   Output  : DEPLOY\PACMAN-360.IMA  (5.25" disk, 40 tracks, 360 KB)
             DEPLOY\PACMAN-720.IMA  (3.5" disk, 80 tracks, 720 KB)
-            (the DEPLOY folder is created if needed; do not put it under version control)
+            (DEPLOY is created if needed; git ignores its content, except README.TXT)
   Usage   : python TOOLS\MKIMA.PY [BUILD_FOLDER] [OUTPUT.IMA] [--format 360|720|all] [--label NAME]
       no argument: reads BUILD and creates both images
       --format 360  (or 720): a single image; OUTPUT.IMA is only allowed with a single format
@@ -72,7 +73,7 @@ MKIMA.PY            BUILD folder -> floppy disk images .IMA  (360 KB and 720 KB)
   constraints: 512-byte sectors, 9 sectors per track, 2 sides, 1 KB clusters.  DOS 3.3 boot
   sector: the disk is NOT bootable (a message is displayed); boot the PC from another disk, then
   run A:\PACMAN.  PACMAN.EXE is copied first; MAZE.DAT (embedded in the EXE), HISCORE.DAT
-  (created by the game) and diagnostic .TXT files are excluded.  Every file gets the same date:
+  (created by the game) and the diagnostic .TXT files of BUILD are excluded.  Every file gets the same date:
   the day of creation, at 00:00:00.  Fails if the content does not fit on the disk.  Run it
   after a RELEASE build (make clean, then make).
   Writing to a real floppy: for example with a Greaseweazle (gw write / DiskImageTools).
@@ -113,3 +114,4 @@ Delivery chain (release)
 ------------------------
   make clean, make  ->  BUILD\  ->  MKIMA.PY  ->  DEPLOY\PACMAN-360.IMA / PACMAN-720.IMA
   (optional) TATOU.PY  ->  DEPLOY\track40.0.raw  ->  gw write after writing the image
+ 

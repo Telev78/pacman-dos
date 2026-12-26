@@ -1,4 +1,3 @@
-
 BUILD/*
 !BUILD/.keep
 BORLANDC/
@@ -9,6 +8,7 @@ ASSETS/GRAPHICS/*.PAL
 ASSETS/SOUNDS/*.RAW
 DEPLOY/*
 !DEPLOY/.keep
+!DEPLOY/README.TXT
 *.[oO][bB][jJ]
 
 # --- Exécutables finaux ---

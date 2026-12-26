@@ -70,7 +70,7 @@
                     "-conf", "${config:dosbox.windows.configPath}",
                     "-c", "mount d \"${workspaceFolder}\"",
                     "-c", "mount c \"${config:borland.path}\"",
-                    "-c", "set PATH=%PATH%;c:\\BORLANDC\\BIN",
+                    "-c", "set PATH=%PATH%;c:\\BORLANDC\\BIN;c:\\LZEXE",
                     "-c", "d:",
                     "-c", "make > ..\\build\\log.txt",
                     "-c", "type ..\\build\\log.txt",
@@ -84,7 +84,7 @@
                     "-conf", "${config:dosbox.linux.configPath}",
                     "-c", "mount d \"${workspaceFolder}\"",
                     "-c", "mount c \"${config:borland.path}\"",
-                    "-c", "set PATH=%PATH%;c:\\BORLANDC\\BIN",
+                    "-c", "set PATH=%PATH%;c:\\BORLANDC\\BIN;c:\\LZEXE",
                     "-c", "d:",
                     "-c", "make > ..\\build\\log.txt",
                     "-c", "type ..\\build\\log.txt",
@@ -140,7 +140,7 @@
                     "-conf", "${config:dosbox.windows.configPath}",
                     "-c", "mount d \"${workspaceFolder}\"",
                     "-c", "mount c \"${config:borland.path}\"",
-                    "-c", "set PATH=%PATH%;c:\\BORLANDC\\BIN",
+                    "-c", "set PATH=%PATH%;c:\\BORLANDC\\BIN;c:\\LZEXE",
                     "-c", "d:",
                     "-c", "make clean",
                     "-c", "pause",
@@ -153,7 +153,7 @@
                     "-conf", "${config:dosbox.linux.configPath}",
                     "-c", "mount d \"${workspaceFolder}\"",
                     "-c", "mount c \"${config:borland.path}\"",
-                    "-c", "set PATH=%PATH%;c:\\BORLANDC\\BIN",
+                    "-c", "set PATH=%PATH%;c:\\BORLANDC\\BIN;c:\\LZEXE",
                     "-c", "d:",
                     "-c", "make clean",
                     "-c", "pause",
@@ -172,7 +172,7 @@
                     "-conf", "${config:dosbox.windows.configPath}",
                     "-c", "mount d \"${workspaceFolder}\"",
                     "-c", "mount c \"${config:borland.path}\"",
-                    "-c", "set PATH=%PATH%;c:\\BORLANDC\\BIN",
+                    "-c", "set PATH=%PATH%;c:\\BORLANDC\\BIN;c:\\LZEXE",
                     "-c", "d:",
                     "-c", "cd build"
                 ]
@@ -183,7 +183,7 @@
                     "-conf", "${config:dosbox.linux.configPath}",
                     "-c", "mount d \"${workspaceFolder}\"",
                     "-c", "mount c \"${config:borland.path}\"",
-                    "-c", "set PATH=%PATH%;c:\\BORLANDC\\BIN",
+                    "-c", "set PATH=%PATH%;c:\\BORLANDC\\BIN;c:\\LZEXE",
                     "-c", "d:",
                     "-c", "cd build"
                 ]

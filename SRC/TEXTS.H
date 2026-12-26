@@ -13,7 +13,7 @@
 
 /* ------------------------------------------------------------------ textes affiches a l'ecran */
 
-#define GAME_VERSION "1.2"           /* a changer ici a chaque release (aide /? et ecran d'attente) */
+#define GAME_VERSION "1.3"           /* a changer ici a chaque release (aide /? et ecran d'attente) */
 #define TXT_VERSION "V" GAME_VERSION /* ecran d'attente : le point est dans la police (cellule 45) */
 #define TXT_GAME_TITLE "PAC-MAN DOS \x04 2026 TELEV"
 #define TXT_GAME_TITLE_SHORT "PAC-MAN DOS"
