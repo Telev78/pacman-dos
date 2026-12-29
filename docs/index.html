@@ -22,7 +22,8 @@
   </main>
   <script>
     Dos(document.getElementById("dos"), {
-      url: "pacman.jsdos",
+      // Augmenter le numero a chaque mise a jour du jeu (js-dos garde l'ancien en cache)
+      url: "pacman.jsdos?v=2",
       pathPrefix: "js-dos/emulators/",
       renderAspect: "4/3",
       theme: "dark"
