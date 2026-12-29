@@ -1,0 +1,5 @@
+js-dos 8.5.4 - (c) Alexander Guryanov (caiiiycuk) - GNU GPL v2
+Fichiers non modifies (hors retrait des liens "sourceMappingURL").
+Sources js-dos     : https://github.com/caiiiycuk/js-dos
+Sources emulateur  : https://github.com/caiiiycuk/emulators
+Texte de la GPL v2 : https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
